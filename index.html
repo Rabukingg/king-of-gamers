@@ -79,6 +79,9 @@
   .name{font-weight:600;font-size:.98rem}
   .desc{color:var(--muted);font-size:.82rem;flex:1}
   .price{color:var(--gold2);font-weight:800;font-size:1.1rem}
+  .disp{font-size:.8rem;font-weight:700;color:#58d68d;margin:-2px 0 2px}
+  .disp.low{color:#ffb74d}
+  .disp.out{color:#ef9a9a}
   .add{background:transparent;border:1px solid var(--gold);color:var(--gold);padding:9px;border-radius:10px;font-weight:700}
   .add:hover:not(:disabled){background:var(--gold);color:#111}
   .add:disabled{border-color:var(--line);color:var(--muted);cursor:not-allowed}
@@ -434,6 +437,7 @@ function renderGrid(){
         <div class="name">${esc(p.nombre)}</div>
         <div class="desc">${esc(p.desc||"")}</div>
         <div class="price">${clp(p.precio)}</div>
+        ${p.stock === undefined ? "" : agotado ? '<div class="disp out">Sin unidades disponibles</div>' : p.stock <= 3 ? `<div class="disp low">🔥 ¡Últimas ${p.stock === 1 ? "1 unidad" : p.stock + " unidades"}!</div>` : `<div class="disp">✔ ${p.stock} disponibles</div>`}
         <button class="add" data-add="${esc(p.id)}" ${agotado?"disabled":""}>${agotado?"Sin stock":"Agregar al carrito"}</button>
       </div>
     </article>`;

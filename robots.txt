@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://king-of-gamers-gamma.vercel.app/sitemap.xml

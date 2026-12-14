@@ -1,6 +1,6 @@
 // Service worker de King of Gamers TCG.
 // Sube el número de VERSION cuando quieras forzar que todos descarguen archivos nuevos.
-const VERSION = "kog-v5";
+const VERSION = "kog-v6";
 const BASE = ["./", "index.html", "manifest.webmanifest", "fondo.css", "logo.jpg", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", e => {

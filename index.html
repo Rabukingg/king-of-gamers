@@ -112,9 +112,9 @@
   .inicio .sub{color:var(--muted);font-size:.85rem;margin:0 0 12px}
   .carr{position:relative;max-width:640px;margin:0 auto}
   .pista{position:relative;aspect-ratio:1122/1402;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#08050f;touch-action:pan-y;user-select:none;-webkit-user-select:none}
-  .slide{position:absolute;inset:0;display:block;opacity:0;z-index:0;pointer-events:none;will-change:opacity;backface-visibility:hidden}
-  .slide.debajo{opacity:1;z-index:1}
-  .slide.on{opacity:1;z-index:2;pointer-events:auto;transition:opacity 1800ms cubic-bezier(.45,0,.55,1)}
+  .slide{position:absolute;inset:0;display:block;visibility:hidden;z-index:0;pointer-events:none;will-change:transform;backface-visibility:hidden}
+  .slide.debajo{visibility:visible;z-index:1}
+  .slide.on{visibility:visible;z-index:2;pointer-events:auto}
   .slide:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
   .slide img{display:block;width:100%;height:100%;object-fit:cover;-webkit-user-drag:none}
   .flecha{position:absolute;top:50%;transform:translateY(-50%);width:40px;height:40px;border-radius:50%;border:1px solid var(--gold);background:rgba(11,11,11,.8);color:var(--gold);font-size:1.4rem;line-height:1;z-index:2}
@@ -436,30 +436,37 @@ $("#cats").innerHTML = CATS.map(c => {
 
 let ofertaIdx = 0, mostrada = -1, enCurso = false, tFin = 0, auto = null, pausa = false;
 const slides = () => [...pista.children];
-const MS_CRUCE = 1800;  // duración del cruce entre ofertas (debe coincidir con el CSS de .slide.on)
+const MS_CRUCE = 800;   // duración del deslizamiento entre ofertas
+let dirSig = 1;         // 1 = entra por la derecha, -1 = entra por la izquierda
 function marcarPunto(i){
   ofertaIdx = i;
   document.querySelectorAll(".punto").forEach((d,k) => d.classList.toggle("on", k===i));
 }
-// La oferta nueva aparece por encima mientras la anterior sigue visible debajo:
-// nunca queda un hueco ni se ve el fondo entre una y otra.
+// Las dos imágenes se deslizan juntas: la nueva empuja a la anterior, sin huecos.
 function cambiar(){
   if(ofertaIdx === mostrada){ enCurso = false; return; }
   enCurso = true;
   const todas = slides(), prev = todas[mostrada], next = todas[ofertaIdx];
+  todas.forEach(x => x.getAnimations && x.getAnimations().forEach(an => an.cancel()));
   todas.forEach(s => { if(s !== prev && s !== next) s.classList.remove("on","debajo"); });
   if(prev){ prev.classList.remove("on"); prev.classList.add("debajo"); }
   next.classList.remove("debajo"); next.classList.add("on");
+  if(next.animate){
+    const opc = { duration: MS_CRUCE, easing: "cubic-bezier(.3,.1,.2,1)" };
+    next.animate([{ transform: `translateX(${dirSig*100}%)` }, { transform: "translateX(0)" }], opc);
+    if(prev) prev.animate([{ transform: "translateX(0)" }, { transform: `translateX(${-dirSig*100}%)` }], { ...opc, fill: "forwards" });
+  }
   mostrada = ofertaIdx;
   clearTimeout(tFin);
   tFin = setTimeout(() => { if(prev) prev.classList.remove("debajo"); cambiar(); }, MS_CRUCE + 40);
 }
-function irOferta(i, ya){
-  const n = OFERTAS.length;
-  marcarPunto((i % n + n) % n);
+function irOferta(i, ya, dir){
+  const n = OFERTAS.length, j = (i % n + n) % n;
+  dirSig = dir || (j >= ofertaIdx ? 1 : -1);
+  marcarPunto(j);
   if(ya || sinMovimiento){
     clearTimeout(tFin); enCurso = false;
-    const todas = slides(); todas.forEach(s => { s.style.transition = "none"; s.classList.remove("on","debajo"); });
+    const todas = slides(); todas.forEach(s => { s.getAnimations && s.getAnimations().forEach(an => an.cancel()); s.style.transition = "none"; s.classList.remove("on","debajo"); });
     todas[ofertaIdx].classList.add("on"); mostrada = ofertaIdx;
     requestAnimationFrame(() => todas.forEach(s => { s.style.transition = ""; }));
     return;
@@ -472,13 +479,13 @@ pista.addEventListener("pointerdown", e => { x0 = e.clientX; arrastre = false; }
 pista.addEventListener("pointerup", e => {
   if(x0 === null) return;
   const dx = e.clientX - x0; x0 = null;
-  if(Math.abs(dx) > 40){ arrastre = true; irOferta(ofertaIdx + (dx < 0 ? 1 : -1)); iniciarCarrusel(); }
+  if(Math.abs(dx) > 40){ arrastre = true; irOferta(ofertaIdx + (dx < 0 ? 1 : -1), false, dx < 0 ? 1 : -1); iniciarCarrusel(); }
 });
 pista.addEventListener("pointercancel", () => { x0 = null; });
 pista.addEventListener("click", e => { if(arrastre){ e.preventDefault(); arrastre = false; } }, true);
 slides().forEach(sl => { const im = sl.querySelector("img"); if(im && im.decode) im.decode().catch(() => {}); });
-$("#prev").onclick = () => { irOferta(ofertaIdx - 1); iniciarCarrusel(); };
-$("#next").onclick = () => { irOferta(ofertaIdx + 1); iniciarCarrusel(); };
+$("#prev").onclick = () => { irOferta(ofertaIdx - 1, false, -1); iniciarCarrusel(); };
+$("#next").onclick = () => { irOferta(ofertaIdx + 1, false, 1); iniciarCarrusel(); };
 $("#puntos").addEventListener("click", e => { const b = e.target.closest("[data-punto]"); if(b){ irOferta(+b.dataset.punto); iniciarCarrusel(); } });
 ["pointerenter","focusin","touchstart"].forEach(ev => $(".carr").addEventListener(ev, () => { pausa = true; }, { passive: true }));
 ["pointerleave","focusout","touchend"].forEach(ev => $(".carr").addEventListener(ev, () => { pausa = false; }, { passive: true }));
@@ -486,7 +493,7 @@ const sinMovimiento = window.matchMedia && matchMedia("(prefers-reduced-motion: 
 function iniciarCarrusel(){
   detenerCarrusel();
   if(sinMovimiento) return;
-  auto = setInterval(() => { if(!pausa && !document.hidden) irOferta(ofertaIdx + 1); }, 5000);
+  auto = setInterval(() => { if(!pausa && !document.hidden) irOferta(ofertaIdx + 1, false, 1); }, 5000);
 }
 function detenerCarrusel(){ clearInterval(auto); auto = null; }
 

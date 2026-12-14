@@ -6,6 +6,7 @@
 <title>King of Gamers TCG | Tienda</title>
 <link rel="icon" href="logo.jpg">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="fondo.css">
 <meta name="theme-color" content="#0b0b0b">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -18,9 +19,9 @@
     --gold:#d4af37; --gold2:#f1d37a; --text:#f4f1ea; --muted:#a39e91; --ok:#3ecf6e; --bad:#e5484d;
   }
   *{box-sizing:border-box;margin:0;padding:0}
-  body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.4}
+  body{background:#08050f;color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.4}
   button{font:inherit;cursor:pointer}
-  header{position:sticky;top:0;z-index:20;background:rgba(11,11,11,.95);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+  header{position:sticky;top:0;z-index:20;background:rgba(8,5,15,.82);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
   .bar{max-width:1100px;margin:0 auto;padding:12px 16px;display:flex;align-items:center;gap:12px}
   .brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.5px;font-size:1.15rem;color:var(--gold)}
   .brand small{display:block;color:var(--muted);font-weight:500;font-size:.7rem;letter-spacing:2px}
@@ -36,7 +37,7 @@
   .tools{max-width:1100px;margin:16px auto 0;padding:0 16px;display:flex;flex-wrap:wrap;gap:10px}
   .tools input{flex:1;min-width:200px;background:var(--panel);border:1px solid var(--line);color:var(--text);padding:12px 14px;border-radius:10px}
   .tools input:focus{outline:2px solid var(--gold)}
-  .chips{max-width:1100px;margin:14px auto 0;padding:0 16px;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;position:sticky;top:var(--hh,64px);z-index:15;background:var(--bg)}
+  .chips{max-width:1100px;margin:14px auto 0;padding:0 16px;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;position:sticky;top:var(--hh,64px);z-index:15;background:rgba(8,5,15,.7);backdrop-filter:blur(8px)}
   .chip{background:var(--panel);color:var(--muted);border:1px solid var(--line);border-bottom:3px solid transparent;padding:10px 6px 8px;border-radius:12px 12px 0 0;font-size:.92rem;font-weight:600;line-height:1.2;display:flex;flex-direction:column;align-items:center;gap:2px}
   .chip small{font-size:.72rem;font-weight:500;opacity:.8}
   .chip:hover{color:var(--text)}
@@ -133,6 +134,7 @@
 </style>
 </head>
 <body>
+<div id="kog-animated-bg" aria-hidden="true"><span></span></div>
 
 <header>
   <div class="bar">

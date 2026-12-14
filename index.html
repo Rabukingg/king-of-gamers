@@ -36,9 +36,13 @@
   .tools{max-width:1100px;margin:16px auto 0;padding:0 16px;display:flex;flex-wrap:wrap;gap:10px}
   .tools input{flex:1;min-width:200px;background:var(--panel);border:1px solid var(--line);color:var(--text);padding:12px 14px;border-radius:10px}
   .tools input:focus{outline:2px solid var(--gold)}
-  .chips{max-width:1100px;margin:12px auto 0;padding:0 16px;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
-  .chip{white-space:nowrap;background:var(--panel);color:var(--text);border:1px solid var(--line);padding:8px 14px;border-radius:999px;font-size:.9rem}
-  .chip.on{background:var(--gold);color:#111;border-color:var(--gold);font-weight:700}
+  .chips{max-width:1100px;margin:14px auto 0;padding:0 16px;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;position:sticky;top:var(--hh,64px);z-index:15;background:var(--bg)}
+  .chip{background:var(--panel);color:var(--muted);border:1px solid var(--line);border-bottom:3px solid transparent;padding:10px 6px 8px;border-radius:12px 12px 0 0;font-size:.92rem;font-weight:600;line-height:1.2;display:flex;flex-direction:column;align-items:center;gap:2px}
+  .chip small{font-size:.72rem;font-weight:500;opacity:.8}
+  .chip:hover{color:var(--text)}
+  .chip.on{background:var(--panel2);color:var(--gold);border-color:var(--line);border-bottom-color:var(--gold)}
+  .seccion{font-size:1.15rem;margin:0 0 12px;color:var(--text)}
+  .seccion small{color:var(--muted);font-weight:500;font-size:.85rem;margin-left:6px}
   main{max-width:1100px;margin:0 auto;padding:18px 16px 80px}
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
   .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;transition:border-color .15s,transform .15s}
@@ -114,10 +118,11 @@
   <p>Elige tus productos, arma el carrito y envía el pedido por WhatsApp. Te confirmamos disponibilidad y forma de pago.<br><strong class="gratis">🚚 Envíos gratis por compras desde <span id="heroGratis"></span></strong></p>
 </section>
 
-<div class="tools"><input id="q" type="search" placeholder="Buscar producto..." aria-label="Buscar"></div>
-<div class="chips" id="chips"></div>
+<div class="tools"><input id="q" type="search" placeholder="Buscar en toda la tienda..." aria-label="Buscar"></div>
+<div class="chips" id="chips" role="tablist" aria-label="Categorías"></div>
 
 <main>
+  <h2 class="seccion" id="seccion"></h2>
   <div class="grid" id="grid"></div>
   <p class="empty" id="empty" hidden>No encontramos productos con esa búsqueda.</p>
 </main>
@@ -213,7 +218,10 @@ const clp = n => new Intl.NumberFormat("es-CL",{style:"currency",currency:"CLP",
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 let cart = {};          // { id: cantidad }
-let cat = "Todos";
+const slugCat = c => c.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-");
+const norm = x => String(x).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
+const CATS = [...new Set(PRODUCTOS.map(p => p.categoria))];
+let cat = CATS.find(c => slugCat(c) === location.hash.slice(1)) || CATS[0];
 let busca = "";
 
 try { cart = JSON.parse(localStorage.getItem("kog_cart") || "{}"); } catch(e){ cart = {}; }
@@ -225,15 +233,21 @@ const maxStock = p => (p.stock === undefined ? Infinity : p.stock);
 Object.keys(cart).forEach(id => { const p = prod(id); if(!p || maxStock(p) === 0) delete cart[id]; else cart[id] = Math.min(cart[id], maxStock(p)); });
 
 function renderChips(){
-  const cats = ["Todos", ...new Set(PRODUCTOS.map(p => p.categoria))];
-  $("#chips").innerHTML = cats.map(c => `<button class="chip ${c===cat?"on":""}" data-c="${esc(c)}">${esc(c)}</button>`).join("");
+  $("#chips").innerHTML = CATS.map(c => {
+    const n = PRODUCTOS.filter(p => p.categoria === c).length;
+    const on = !busca && c === cat;
+    return `<button class="chip ${on?"on":""}" role="tab" aria-selected="${on}" data-c="${esc(c)}">${esc(c)}<small>${n} productos</small></button>`;
+  }).join("");
 }
 
 function renderGrid(){
   const lista = PRODUCTOS.filter(p =>
-    (cat==="Todos" || p.categoria===cat) &&
-    (p.nombre+" "+p.desc).toLowerCase().includes(busca)
+    (busca ? true : p.categoria===cat) &&
+    norm(p.nombre+" "+p.desc+" "+p.categoria).includes(busca)
   );
+  $("#seccion").innerHTML = busca
+    ? `Resultados para “${esc(busca)}”<small>${lista.length} en toda la tienda</small>`
+    : `${esc(cat)}<small>${lista.length} productos</small>`;
   $("#empty").hidden = lista.length > 0;
   $("#grid").innerHTML = lista.map(p => {
     const agotado = maxStock(p) === 0;
@@ -305,13 +319,19 @@ function abrir(v){ $("#drawer").classList.toggle("on",v); $("#overlay").classLis
 
 document.addEventListener("click", e => {
   const t = e.target;
-  if(t.dataset.c){ cat = t.dataset.c; renderChips(); renderGrid(); }
+  const tab = t.closest("[data-c]");
+  if(tab){
+    cat = tab.dataset.c; busca = ""; $("#q").value = "";
+    try { history.replaceState(null, "", "#" + slugCat(cat)); } catch(e){}
+    renderChips(); renderGrid();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
   if(t.dataset.add){ const p=prod(t.dataset.add); cart[p.id]=Math.min((cart[p.id]||0)+1,maxStock(p)); renderCart(); }
   if(t.dataset.inc){ const p=prod(t.dataset.inc); cart[p.id]=Math.min(cart[p.id]+1,maxStock(p)); renderCart(); }
   if(t.dataset.dec){ const id=t.dataset.dec; cart[id]--; if(cart[id]<=0) delete cart[id]; renderCart(); }
   if(t.dataset.del){ delete cart[t.dataset.del]; renderCart(); }
 });
-$("#q").addEventListener("input", e => { busca = e.target.value.toLowerCase().trim(); renderGrid(); });
+$("#q").addEventListener("input", e => { busca = norm(e.target.value); renderChips(); renderGrid(); });
 $("#openCart").onclick = () => abrir(true);
 $("#closeCart").onclick = () => abrir(false);
 $("#overlay").onclick = () => abrir(false);
@@ -351,6 +371,8 @@ $("#send").onclick = () => {
 };
 
 renderChips(); renderGrid(); renderCart();
+const ajustarTabs = () => document.documentElement.style.setProperty("--hh", document.querySelector("header").offsetHeight + "px");
+ajustarTabs(); window.addEventListener("resize", ajustarTabs); window.addEventListener("load", ajustarTabs);
 $("#heroGratis").textContent = clp(CONFIG.envioGratisDesde);
 </script>
 <script>

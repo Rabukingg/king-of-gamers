@@ -79,6 +79,20 @@
   .wa:disabled{opacity:.4;cursor:not-allowed}
   .note{color:var(--muted);font-size:.75rem;text-align:center}
   .err{color:var(--bad);font-size:.8rem;min-height:1em}
+  .entrega{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .entrega label{display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 8px;border:1px solid var(--line);border-radius:10px;background:var(--bg);cursor:pointer;font-weight:600;font-size:.9rem;text-align:center}
+  .entrega input{accent-color:var(--gold);width:auto}
+  .entrega label.on{border-color:var(--gold);color:var(--gold)}
+  .envio{display:none;flex-direction:column;gap:8px}
+  .envio.on{display:flex}
+  .foot select{width:100%;background:var(--bg);border:1px solid var(--line);color:var(--text);padding:10px 12px;border-radius:10px;font:inherit}
+  .foot select:focus{outline:2px solid var(--gold)}
+  .foot{max-height:68vh;overflow-y:auto}
+  .linea{display:flex;justify-content:space-between;font-size:.92rem;color:var(--muted)}
+  .linea[hidden]{display:none}
+  .linea b{color:var(--text)}
+  .linea b.free{color:var(--ok)}
+  .aviso{background:rgba(212,175,55,.08);border:1px solid rgba(212,175,55,.35);color:var(--gold2);border-radius:10px;padding:8px 10px;font-size:.78rem}
   footer{border-top:1px solid var(--line);color:var(--muted);text-align:center;padding:24px 16px;font-size:.85rem}
   footer a{color:var(--gold)}
 </style>
@@ -118,11 +132,30 @@
   <div class="items" id="items"></div>
   <div class="foot">
     <input id="cliente" placeholder="Tu nombre *" autocomplete="name">
-    <textarea id="nota" placeholder="Comentario (retiro, despacho, comuna, etc.)"></textarea>
+    <div class="entrega" id="entrega">
+      <label class="on"><input type="radio" name="modo" value="retiro" checked> 🏪 Retiro en tienda</label>
+      <label><input type="radio" name="modo" value="envio"> 🚚 Envío</label>
+    </div>
+    <div class="envio" id="envioBox">
+      <input id="dir" placeholder="Dirección (calle y número, depto) *" autocomplete="street-address">
+      <input id="comuna" placeholder="Comuna *" autocomplete="address-level2">
+      <select id="region" autocomplete="address-level1">
+        <option value="">Región *</option>
+        <option>Arica y Parinacota</option><option>Tarapacá</option><option>Antofagasta</option><option>Atacama</option>
+        <option>Coquimbo</option><option>Valparaíso</option><option>Región Metropolitana de Santiago</option>
+        <option>Libertador General Bernardo O'Higgins</option><option>Maule</option><option>Ñuble</option><option>Biobío</option>
+        <option>La Araucanía</option><option>Los Ríos</option><option>Los Lagos</option>
+        <option>Aysén del General Carlos Ibáñez del Campo</option><option>Magallanes y de la Antártica Chilena</option>
+      </select>
+      <div class="aviso" id="avisoEnvio"></div>
+    </div>
+    <textarea id="nota" placeholder="Comentario (referencias, horario, etc.)"></textarea>
+    <div class="linea"><span>Subtotal</span><b id="subtotal">$0</b></div>
+    <div class="linea" id="lineaEnvio" hidden><span>Envío (estimado)</span><b id="envioMonto">$0</b></div>
     <div class="total"><span>Total</span><b id="total">$0</b></div>
     <div class="err" id="err"></div>
     <button class="wa" id="send" disabled>Enviar pedido por WhatsApp</button>
-    <div class="note">Se abrirá WhatsApp con tu pedido ya escrito. Solo debes presionar enviar.</div>
+    <div class="note">Se abrirá WhatsApp con tu pedido ya escrito. Solo debes presionar enviar. El valor del envío es un estimado y se confirma por WhatsApp.</div>
   </div>
 </aside>
 
@@ -134,6 +167,9 @@ const CONFIG = {
   tienda: "King of Gamers TCG",
   // Número de WhatsApp con código de país, solo dígitos. Chile: 569 + 8 dígitos.
   whatsapp: "56946373407",
+  // Envío: costo estimado y desde qué monto de compra es gratis (en CLP).
+  envioCosto: 5990,
+  envioGratisDesde: 75000,
 };
 
 /* Productos de ejemplo. Para cada uno:
@@ -219,7 +255,7 @@ function renderCart(){
   const n = ids.reduce((a,id)=>a+cart[id],0);
   const total = ids.reduce((a,id)=>a+cart[id]*prod(id).precio,0);
   $("#count").textContent = n;
-  $("#total").textContent = clp(total);
+  totales();
   $("#send").disabled = n === 0;
   $("#items").innerHTML = ids.length ? ids.map(id => {
     const p = prod(id);
@@ -235,6 +271,34 @@ function renderCart(){
   }).join("") : '<p class="empty">Tu carrito está vacío.</p>';
   guardar();
 }
+
+const modo = () => document.querySelector('input[name="modo"]:checked').value;
+function calcular(){
+  const sub = Object.keys(cart).reduce((a,id)=>a+cart[id]*prod(id).precio,0);
+  const envia = modo()==="envio" && sub>0;
+  const gratis = sub >= CONFIG.envioGratisDesde;
+  const envio = envia && !gratis ? CONFIG.envioCosto : 0;
+  return { sub, envia, gratis, envio, total: sub+envio };
+}
+function totales(){
+  const c = calcular();
+  $("#subtotal").textContent = clp(c.sub);
+  $("#lineaEnvio").hidden = !c.envia;
+  const m = $("#envioMonto");
+  m.textContent = c.gratis ? "GRATIS" : clp(c.envio);
+  m.className = c.gratis ? "free" : "";
+  $("#total").textContent = clp(c.total);
+  const falta = CONFIG.envioGratisDesde - c.sub;
+  $("#avisoEnvio").textContent = c.gratis
+    ? "¡Tu envío es gratis! (compras desde " + clp(CONFIG.envioGratisDesde) + ")"
+    : "Envío estimado: " + clp(CONFIG.envioCosto) + ". Agrega " + clp(Math.max(falta,0)) + " más y el envío es gratis (desde " + clp(CONFIG.envioGratisDesde) + ").";
+}
+document.querySelectorAll('input[name="modo"]').forEach(r => r.addEventListener("change", () => {
+  document.querySelectorAll("#entrega label").forEach(l => l.classList.toggle("on", l.querySelector("input").checked));
+  $("#envioBox").classList.toggle("on", modo()==="envio");
+  $("#err").textContent = "";
+  totales();
+}));
 
 function abrir(v){ $("#drawer").classList.toggle("on",v); $("#overlay").classList.toggle("on",v); }
 
@@ -254,18 +318,32 @@ $("#overlay").onclick = () => abrir(false);
 $("#send").onclick = () => {
   const nombre = $("#cliente").value.trim();
   if(!nombre){ $("#err").textContent = "Escribe tu nombre para continuar."; $("#cliente").focus(); return; }
+  const c = calcular();
+  let dir="", comuna="", region="";
+  if(c.envia){
+    dir = $("#dir").value.trim(); comuna = $("#comuna").value.trim(); region = $("#region").value;
+    if(!dir){ $("#err").textContent = "Escribe tu dirección para el envío."; $("#dir").focus(); return; }
+    if(!comuna){ $("#err").textContent = "Escribe tu comuna."; $("#comuna").focus(); return; }
+    if(!region){ $("#err").textContent = "Elige tu región."; $("#region").focus(); return; }
+  }
   $("#err").textContent = "";
   const ids = Object.keys(cart);
-  const total = ids.reduce((a,id)=>a+cart[id]*prod(id).precio,0);
   const lineas = ids.map(id => { const p=prod(id); return `• ${cart[id]} x ${p.nombre} — ${clp(p.precio*cart[id])}`; });
   const nota = $("#nota").value.trim();
+  const entrega = c.envia
+    ? ["*Entrega: Envío*", `Dirección: ${dir}`, `Comuna: ${comuna}`, `Región: ${region}`]
+    : ["*Entrega: Retiro en tienda*"];
+  const resumen = c.envia
+    ? [`Subtotal: ${clp(c.sub)}`, `Envío (estimado): ${c.gratis ? "GRATIS" : clp(c.envio)}`, `*Total: ${clp(c.total)}*`]
+    : [`*Total: ${clp(c.total)}*`];
   const msg = [
     `*Nuevo pedido — ${CONFIG.tienda}*`,
     `Cliente: ${nombre}`,
+    ...entrega,
     "",
     ...lineas,
     "",
-    `*Total: ${clp(total)}*`,
+    ...resumen,
     nota ? `\nComentario: ${nota}` : ""
   ].join("\n").trim();
   window.open(`https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(msg)}`, "_blank", "noopener");

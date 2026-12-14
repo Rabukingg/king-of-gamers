@@ -36,7 +36,7 @@
   .tools{max-width:1100px;margin:16px auto 0;padding:0 16px;display:flex;flex-wrap:wrap;gap:10px}
   .tools input{flex:1;min-width:200px;background:var(--panel);border:1px solid var(--line);color:var(--text);padding:12px 14px;border-radius:10px}
   .tools input:focus{outline:2px solid var(--gold)}
-  .chips{max-width:1100px;margin:14px auto 0;padding:0 16px;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;position:sticky;top:var(--hh,64px);z-index:15;background:var(--bg)}
+  .chips{max-width:1100px;margin:14px auto 0;padding:0 16px;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;position:sticky;top:var(--hh,64px);z-index:15;background:var(--bg)}
   .chip{background:var(--panel);color:var(--muted);border:1px solid var(--line);border-bottom:3px solid transparent;padding:10px 6px 8px;border-radius:12px 12px 0 0;font-size:.92rem;font-weight:600;line-height:1.2;display:flex;flex-direction:column;align-items:center;gap:2px}
   .chip small{font-size:.72rem;font-weight:500;opacity:.8}
   .chip:hover{color:var(--text)}
@@ -59,26 +59,6 @@
   .add:hover:not(:disabled){background:var(--gold);color:#111}
   .add:disabled{border-color:var(--line);color:var(--muted);cursor:not-allowed}
   .empty{color:var(--muted);text-align:center;padding:40px 0}
-  /* Inicio y ofertas */
-  [hidden]{display:none!important}
-  .ofertas{max-width:620px;margin:0 auto;text-align:center}
-  .ofertas h2{color:var(--gold);font-size:clamp(1.25rem,3vw,1.75rem);margin-bottom:4px}
-  .ofertas p{color:var(--muted);margin-bottom:14px}
-  .oferta-marco{position:relative;max-width:520px;margin:auto;border:1px solid var(--line);border-radius:14px;background:var(--panel);overflow:hidden;touch-action:pan-y}
-  .oferta-pista{display:flex;transition:transform .4s ease}
-  .oferta-slide{flex:0 0 100%;min-width:0;display:block;position:relative;color:var(--gold2);text-decoration:none}
-  .oferta-slide img{display:block;width:100%;aspect-ratio:4/5;object-fit:contain;background:var(--panel)}
-  .oferta-slide span{display:block;padding:10px 6px;font-weight:700}
-  .oferta-slide:focus-visible,.oferta-control:focus-visible,.oferta-puntos button:focus-visible{outline:2px solid var(--gold2);outline-offset:-3px}
-  .oferta-control{position:absolute;top:48%;transform:translateY(-50%);width:38px;height:38px;border:1px solid var(--gold);border-radius:50%;background:rgba(11,11,11,.86);color:var(--gold2);font-size:1.45rem;z-index:2}
-  .oferta-prev{left:8px}.oferta-next{right:8px}
-  .oferta-puntos{display:flex;align-items:center;justify-content:center;gap:8px;margin:12px 0}
-  .oferta-puntos button{width:28px;height:28px;display:grid;place-items:center;border:0;background:transparent;border-radius:50%}
-  .oferta-puntos button::after{content:"";width:9px;height:9px;background:var(--muted);border-radius:50%}
-  .oferta-puntos button[aria-current="true"]::after{background:var(--gold);width:13px;height:13px}
-  .oferta-pausa{background:var(--panel);border:1px solid var(--line);color:var(--muted);padding:6px 12px;border-radius:999px;font-size:.8rem}
-  @media(max-width:420px){.chip{font-size:.77rem;padding:9px 3px}.chip small{font-size:.65rem}}
-  @media(prefers-reduced-motion:reduce){.oferta-pista{transition:none}}
   /* carrito */
   .overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:.2s;z-index:30}
   .overlay.on{opacity:1;pointer-events:auto}
@@ -142,17 +122,6 @@
 <div class="chips" id="chips" role="tablist" aria-label="Categorías"></div>
 
 <main>
-  <section class="ofertas" id="ofertas" aria-label="Carrusel de ofertas" aria-roledescription="carrusel" hidden>
-    <h2>Ofertas del Tío King</h2>
-    <p>Selecciona una oferta para ver los productos de su categoría.</p>
-    <div class="oferta-marco" id="ofertaMarco">
-      <div class="oferta-pista" id="ofertaPista"></div>
-      <button type="button" class="oferta-control oferta-prev" id="ofertaPrev" aria-label="Oferta anterior">‹</button>
-      <button type="button" class="oferta-control oferta-next" id="ofertaNext" aria-label="Oferta siguiente">›</button>
-    </div>
-    <div class="oferta-puntos" id="ofertaPuntos" aria-label="Elegir oferta"></div>
-    <button type="button" class="oferta-pausa" id="ofertaPausa">Pausar carrusel</button>
-  </section>
   <h2 class="seccion" id="seccion"></h2>
   <div class="grid" id="grid"></div>
   <p class="empty" id="empty" hidden>No encontramos productos con esa búsqueda.</p>
@@ -251,7 +220,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">"
 let cart = {};          // { id: cantidad }
 const slugCat = c => c.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-");
 const norm = x => String(x).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
-const CATS = ["Inicio", ...new Set(PRODUCTOS.map(p => p.categoria))];
+const CATS = [...new Set(PRODUCTOS.map(p => p.categoria))];
 let cat = CATS.find(c => slugCat(c) === location.hash.slice(1)) || CATS[0];
 let busca = "";
 
@@ -267,57 +236,11 @@ function renderChips(){
   $("#chips").innerHTML = CATS.map(c => {
     const n = PRODUCTOS.filter(p => p.categoria === c).length;
     const on = !busca && c === cat;
-    return `<button class="chip ${on?"on":""}" role="tab" aria-selected="${on}" data-c="${esc(c)}">${esc(c)}<small>${c==="Inicio"?"Ofertas":n+" productos"}</small></button>`;
+    return `<button class="chip ${on?"on":""}" role="tab" aria-selected="${on}" data-c="${esc(c)}">${esc(c)}<small>${n} productos</small></button>`;
   }).join("");
 }
 
-const OFERTAS = [
-  {img:"img/oferta-cazadores-nocturnos.webp", categoria:"Mitos y Leyendas", nombre:"Cazadores Nocturnos e Hijos de la Noche — $21.990 c/u"},
-  {img:"img/oferta-carmilla-abismo-tinieblas.webp", categoria:"Mitos y Leyendas", nombre:"Carmilla, Abismo y Tinieblas — $24.990 c/u"},
-  {img:"img/oferta-imperio-guerreros-eterno.webp", categoria:"Mitos y Leyendas", nombre:"Imperio de Guerreros e Imperio Eterno — $7.990 c/u"},
-  {img:"img/oferta-leyendas-dracula.webp", categoria:"Mitos y Leyendas", nombre:"Leyendas Primera Era y Rey Vampiro Drácula — $39.990 c/u"}
-];
-let ofertaActual=0, ofertaTimer=null, ofertaPausada=window.matchMedia("(prefers-reduced-motion: reduce)").matches, ofertaHover=false, ofertaFocus=false;
-const pista=$("#ofertaPista"), puntos=$("#ofertaPuntos"), marco=$("#ofertaMarco");
-pista.innerHTML=OFERTAS.map((o,i)=>`<a class="oferta-slide" href="#${slugCat(o.categoria)}" data-c="${esc(o.categoria)}" aria-label="${esc(o.nombre)}. Ver ${esc(o.categoria)}"><img src="${esc(o.img)}" alt="${esc(o.nombre)}" width="1101" height="1376" ${i===0?'fetchpriority="high"':'loading="lazy"'}><span>Ver ${esc(o.categoria)} →</span></a>`).join("");
-puntos.innerHTML=OFERTAS.map((o,i)=>`<button type="button" aria-label="Oferta ${i+1}: ${esc(o.nombre)}" data-oferta="${i}"></button>`).join("");
-function mostrarOferta(i){
-  ofertaActual=(i+OFERTAS.length)%OFERTAS.length;
-  pista.style.transform=`translateX(-${ofertaActual*100}%)`;
-  [...pista.children].forEach((el,j)=>{el.tabIndex=j===ofertaActual?0:-1;el.setAttribute("aria-hidden",String(j!==ofertaActual));});
-  [...puntos.children].forEach((el,j)=>el.setAttribute("aria-current",String(j===ofertaActual)));
-}
-function sincronizarOfertas(){
-  clearInterval(ofertaTimer);
-  $("#ofertaPausa").textContent=ofertaPausada?"Reanudar carrusel":"Pausar carrusel";
-  if(!ofertaPausada&&!ofertaHover&&!ofertaFocus&&!$("#ofertas").hidden&&!document.hidden)
-    ofertaTimer=setInterval(()=>mostrarOferta(ofertaActual+1),5000);
-}
-function navegarOferta(i){mostrarOferta(i);sincronizarOfertas();}
-$("#ofertaPrev").onclick=()=>navegarOferta(ofertaActual-1);
-$("#ofertaNext").onclick=()=>navegarOferta(ofertaActual+1);
-puntos.addEventListener("click",e=>{const b=e.target.closest("[data-oferta]");if(b)navegarOferta(Number(b.dataset.oferta));});
-$("#ofertaPausa").onclick=()=>{ofertaPausada=!ofertaPausada;sincronizarOfertas();};
-marco.addEventListener("mouseenter",()=>{ofertaHover=true;sincronizarOfertas();});
-marco.addEventListener("mouseleave",()=>{ofertaHover=false;sincronizarOfertas();});
-$("#ofertas").addEventListener("focusin",()=>{ofertaFocus=true;sincronizarOfertas();});
-$("#ofertas").addEventListener("focusout",e=>{if(!$("#ofertas").contains(e.relatedTarget)){ofertaFocus=false;sincronizarOfertas();}});
-$("#ofertas").addEventListener("keydown",e=>{if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();navegarOferta(ofertaActual+(e.key==="ArrowLeft"?-1:1));}});
-let inicioToque=null, bloquearClick=false;
-marco.addEventListener("touchstart",e=>{inicioToque={x:e.touches[0].clientX,y:e.touches[0].clientY};bloquearClick=false;},{passive:true});
-marco.addEventListener("touchend",e=>{if(!inicioToque)return;const t=e.changedTouches[0],dx=t.clientX-inicioToque.x,dy=t.clientY-inicioToque.y;inicioToque=null;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)){bloquearClick=true;navegarOferta(ofertaActual+(dx<0?1:-1));setTimeout(()=>bloquearClick=false,350);}},{passive:true});
-marco.addEventListener("touchcancel",()=>{inicioToque=null;},{passive:true});
-marco.addEventListener("click",e=>{if(bloquearClick){e.preventDefault();e.stopPropagation();bloquearClick=false;}},true);
-document.addEventListener("visibilitychange",sincronizarOfertas);
-mostrarOferta(0);
-
 function renderGrid(){
-  const inicio=!busca&&cat==="Inicio";
-  $("#ofertas").hidden=!inicio;
-  $("#seccion").hidden=inicio;
-  $("#grid").hidden=inicio;
-  sincronizarOfertas();
-  if(inicio){$("#empty").hidden=true;return;}
   const lista = PRODUCTOS.filter(p =>
     (busca ? true : p.categoria===cat) &&
     norm(p.nombre+" "+p.desc+" "+p.categoria).includes(busca)
@@ -398,8 +321,6 @@ document.addEventListener("click", e => {
   const t = e.target;
   const tab = t.closest("[data-c]");
   if(tab){
-    if(tab.tagName==="A"&&(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey))return;
-    e.preventDefault();
     cat = tab.dataset.c; busca = ""; $("#q").value = "";
     try { history.replaceState(null, "", "#" + slugCat(cat)); } catch(e){}
     renderChips(); renderGrid();
@@ -411,7 +332,6 @@ document.addEventListener("click", e => {
   if(t.dataset.del){ delete cart[t.dataset.del]; renderCart(); }
 });
 $("#q").addEventListener("input", e => { busca = norm(e.target.value); renderChips(); renderGrid(); });
-window.addEventListener("hashchange",()=>{cat=CATS.find(c=>slugCat(c)===location.hash.slice(1))||CATS[0];busca="";$("#q").value="";renderChips();renderGrid();});
 $("#openCart").onclick = () => abrir(true);
 $("#closeCart").onclick = () => abrir(false);
 $("#overlay").onclick = () => abrir(false);

@@ -32,6 +32,7 @@
   .hero h1{font-size:clamp(1.6rem,4vw,2.4rem)}
   .hero h1 em{color:var(--gold);font-style:normal}
   .hero p{color:var(--muted);margin-top:6px}
+  .hero .gratis{color:var(--gold2);display:inline-block;margin-top:6px}
   .tools{max-width:1100px;margin:16px auto 0;padding:0 16px;display:flex;flex-wrap:wrap;gap:10px}
   .tools input{flex:1;min-width:200px;background:var(--panel);border:1px solid var(--line);color:var(--text);padding:12px 14px;border-radius:10px}
   .tools input:focus{outline:2px solid var(--gold)}
@@ -110,7 +111,7 @@
 
 <section class="hero">
   <h1>Todo para tu mazo, <em>al mejor precio</em></h1>
-  <p>Elige tus productos, arma el carrito y envía el pedido por WhatsApp. Te confirmamos disponibilidad y forma de pago.</p>
+  <p>Elige tus productos, arma el carrito y envía el pedido por WhatsApp. Te confirmamos disponibilidad y forma de pago.<br><strong class="gratis">🚚 Envíos gratis por compras desde <span id="heroGratis"></span></strong></p>
 </section>
 
 <div class="tools"><input id="q" type="search" placeholder="Buscar producto..." aria-label="Buscar"></div>
@@ -350,6 +351,7 @@ $("#send").onclick = () => {
 };
 
 renderChips(); renderGrid(); renderCart();
+$("#heroGratis").textContent = clp(CONFIG.envioGratisDesde);
 </script>
 <script>
 /* PWA: registro del service worker y botón "Instalar app" */

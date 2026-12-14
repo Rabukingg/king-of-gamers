@@ -205,7 +205,19 @@
   .catcard b{font-size:1.05rem}
   .catcard span{color:var(--muted);font-size:.85rem}
   .catcard em{font-style:normal;color:var(--gold);font-weight:700;margin-top:6px}
-  footer{border-top:1px solid var(--line);color:var(--muted);text-align:center;padding:24px 16px;font-size:.85rem}
+  footer{border-top:1px solid var(--line);color:var(--muted);text-align:center;padding:24px 16px;font-size:.85rem;background:linear-gradient(180deg,rgba(8,5,15,.55),rgba(8,5,15,.85))}
+  .pie{max-width:1100px;margin:0 auto 18px;display:grid;grid-template-columns:repeat(3,1fr);gap:14px;text-align:left}
+  .pie-col{background:rgba(22,15,38,.85);border:1px solid rgba(212,175,55,.28);border-radius:14px;padding:14px 16px}
+  .pie-col h3{font-size:.95rem;color:var(--gold);margin:0 0 8px}
+  .pie-col p{color:var(--text);font-size:.92rem;line-height:1.5;margin:0}
+  .pie-col p+p{margin-top:6px}
+  .pie-col .mini{color:var(--muted);font-size:.74rem}
+  .pie-col a{color:var(--text);text-decoration:underline;text-decoration-color:rgba(212,175,55,.6);text-underline-offset:3px}
+  .pie-col a:hover{color:var(--gold2)}
+  .pie-col a.pie-wa{display:inline-block;text-decoration:none;font-weight:800;color:#111;background:#25d366;border-radius:999px;padding:10px 16px}
+  .pie-col a.pie-wa:hover{color:#111;filter:brightness(1.08)}
+  .pie-legal{border-top:1px solid var(--line);padding-top:14px}
+  @media (max-width:760px){.pie{grid-template-columns:1fr}}
   footer a{color:var(--gold)}
 </style>
 </head>
@@ -263,8 +275,25 @@
 </div>
 
 <footer>
-  King of Gamers TCG · Chile · Precios en CLP, IVA incluido.<br>
-  Los pedidos se confirman por WhatsApp según stock disponible.
+  <div class="pie">
+    <div class="pie-col">
+      <h3>🕒 Horario de atención</h3>
+      <p><b>Lunes a sábado</b><br>11:30 a 20:00 hrs</p>
+    </div>
+    <div class="pie-col">
+      <h3>📍 Ubicación</h3>
+      <p><a href="https://www.google.com/maps/search/?api=1&amp;query=La+Concepci%C3%B3n+408%2C+Quillota%2C+Valpara%C3%ADso%2C+Chile" target="_blank" rel="noopener">La Concepción 408<br>2260000 Quillota, Valparaíso</a></p>
+      <p class="mini">Toca la dirección para verla en el mapa</p>
+    </div>
+    <div class="pie-col">
+      <h3>💬 Contacto</h3>
+      <a class="pie-wa" id="pieWa" href="#" target="_blank" rel="noopener">Háblanos por WhatsApp</a>
+    </div>
+  </div>
+  <div class="pie-legal">
+    King of Gamers TCG · Chile · Precios en CLP, IVA incluido.<br>
+    Los pedidos se confirman por WhatsApp según stock disponible.
+  </div>
 </footer>
 
 <div class="overlay" id="overlay"></div>
@@ -597,8 +626,9 @@ const FAQ = [
   ["¿Cómo hago un pedido?", "Elige tus productos en la <b>Tienda</b> y agrégalos al carrito. Al abrir el carrito escribe tu nombre, elige retiro o envío y toca el botón de WhatsApp: se abre un mensaje con tu pedido ya escrito, solo tienes que enviarlo."],
   ["¿Se paga en la página?", "No. La página arma tu pedido y lo envía por WhatsApp. Ahí te confirmamos la disponibilidad y la forma de pago."],
   ["¿Cuánto cuesta el envío?", "El costo estimado es de <b>$5.990</b>. Las compras desde <b>$75.000</b> tienen <b>envío gratis</b>. Es un valor estimado: el valor final te lo confirmamos por WhatsApp."],
-  ["¿Puedo retirar mi pedido en tienda?", "Sí. En el carrito elige <b>Retiro en tienda</b> y no se cobra envío. Te indicamos por WhatsApp cómo y cuándo retirarlo."],
+  ["¿Puedo retirar mi pedido en tienda?", "Sí. En el carrito elige <b>Retiro en tienda</b> y no se cobra envío. Retiras en <b>La Concepción 408, Quillota</b>, de lunes a sábado de 11:30 a 20:00 hrs. Te avisamos por WhatsApp cuando esté listo."],
   ["¿Qué datos piden para el envío?", "Dirección, comuna y región. Solo los usamos para coordinar la entrega de tu pedido."],
+  ["¿Dónde están y qué horario tienen?", "Estamos en <b>La Concepción 408, Quillota, Valparaíso</b>. Atendemos de <b>lunes a sábado, de 11:30 a 20:00 hrs</b>."],
   ["¿Los precios incluyen IVA?", "Sí, los precios están en pesos chilenos (CLP) con IVA incluido."],
   ["¿Qué significa que un producto esté agotado?", "Que por ahora no tenemos stock y no se puede agregar al carrito. Escríbenos por WhatsApp si quieres que te avisemos cuando vuelva."],
   ["¿Los productos están en inglés o en español?", "Cada producto indica el idioma en su nombre, por ejemplo <b>(Inglés)</b> o <b>(Español)</b>. Si tienes dudas, pregúntanos antes de comprar."],
@@ -606,6 +636,7 @@ const FAQ = [
   ["¿Puedo instalar la tienda como app?", "Sí. En el celular, usa el botón <b>Instalar app</b> de la barra superior o la opción <b>Añadir a pantalla de inicio</b> de tu navegador."]
 ];
 $("#faqLista").innerHTML = FAQ.map(([q,a]) => `<details><summary>${q}</summary><div class="resp">${a}</div></details>`).join("");
+$("#pieWa").href = "https://wa.me/" + CONFIG.whatsapp + "?text=" + encodeURIComponent("Hola King of Gamers, quisiera hacer una consulta.");
 $("#faqWa").href = "https://wa.me/" + CONFIG.whatsapp + "?text=" + encodeURIComponent("Hola, tengo una consulta sobre la tienda King of Gamers.");
 
 /* ===== Navegación entre Inicio y Tienda (por la dirección #) ===== */

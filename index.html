@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>King of Gamers TCG | Tienda</title>
 <link rel="icon" href="logo.jpg">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b0b0b">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="King of Gamers">
 <meta name="description" content="Cartas, sobres y accesorios TCG. Arma tu pedido y envíalo por WhatsApp.">
 <style>
   :root{
@@ -19,6 +25,7 @@
   .brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.5px;font-size:1.15rem;color:var(--gold)}
   .brand small{display:block;color:var(--muted);font-weight:500;font-size:.7rem;letter-spacing:2px}
   .spacer{flex:1}
+  .install{display:none;background:transparent;color:var(--gold);border:1px solid var(--gold);border-radius:999px;padding:9px 14px;font-weight:700;font-size:.85rem}
   .cart-btn{background:var(--gold);color:#111;border:0;border-radius:999px;padding:10px 16px;font-weight:700;display:flex;gap:8px;align-items:center}
   .cart-btn span.n{background:#111;color:var(--gold);border-radius:999px;padding:0 8px;font-size:.85rem}
   .hero{max-width:1100px;margin:0 auto;padding:28px 16px 8px}
@@ -82,6 +89,7 @@
   <div class="bar">
     <div class="brand"><img src="logo.jpg" alt="" width="40" height="40" style="border-radius:8px;object-fit:cover"><div>KING OF GAMERS<small>TCG STORE</small></div></div>
     <div class="spacer"></div>
+    <button class="install" id="installBtn">⬇ Instalar app</button>
     <button class="cart-btn" id="openCart" aria-label="Abrir carrito">🛒 Carrito <span class="n" id="count">0</span></button>
   </div>
 </header>
@@ -264,6 +272,23 @@ $("#send").onclick = () => {
 };
 
 renderChips(); renderGrid(); renderCart();
+</script>
+<script>
+/* PWA: registro del service worker y botón "Instalar app" */
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => { navigator.serviceWorker.register("sw.js").catch(() => {}); });
+}
+let eventoInstalar = null;
+window.addEventListener("beforeinstallprompt", e => {
+  e.preventDefault(); eventoInstalar = e;
+  document.getElementById("installBtn").style.display = "inline-block";
+});
+document.getElementById("installBtn").addEventListener("click", async () => {
+  if (!eventoInstalar) return;
+  eventoInstalar.prompt(); await eventoInstalar.userChoice;
+  eventoInstalar = null; document.getElementById("installBtn").style.display = "none";
+});
+window.addEventListener("appinstalled", () => { document.getElementById("installBtn").style.display = "none"; });
 </script>
 </body>
 </html>

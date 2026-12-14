@@ -109,10 +109,10 @@
   .inicio{max-width:1100px;margin:0 auto;padding:18px 16px 80px}
   .inicio h2{font-size:1.15rem;margin:0 0 4px}
   .inicio .sub{color:var(--muted);font-size:.85rem;margin:0 0 12px}
-  .carr{position:relative}
-  .pista{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;position:relative;padding:4px 0;-webkit-overflow-scrolling:touch}
+  .carr{position:relative;max-width:640px;margin:0 auto}
+  .pista{display:flex;gap:0;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;position:relative;padding:4px 0;-webkit-overflow-scrolling:touch}
   .pista::-webkit-scrollbar{display:none}
-  .slide{flex:0 0 min(88%,420px);scroll-snap-align:center;border-radius:16px;overflow:hidden;border:1px solid var(--line);display:block;background:var(--panel)}
+  .slide{flex:0 0 100%;scroll-snap-align:center;border-radius:16px;overflow:hidden;border:1px solid var(--line);display:block;background:var(--panel)}
   .slide:hover,.slide:focus-visible{border-color:var(--gold)}
   .slide img{display:block;width:100%;height:auto;aspect-ratio:1122/1402}
   .flecha{position:absolute;top:50%;transform:translateY(-50%);width:40px;height:40px;border-radius:50%;border:1px solid var(--gold);background:rgba(11,11,11,.8);color:var(--gold);font-size:1.4rem;line-height:1;z-index:2}
@@ -437,25 +437,52 @@ function marcarPunto(i){
   ofertaIdx = i;
   document.querySelectorAll(".punto").forEach((d,k) => d.classList.toggle("on", k===i));
 }
-function irOferta(i){
-  const n = OFERTAS.length; i = (i % n + n) % n;
-  const el = slides()[i];
-  pista.scrollTo({ left: el.offsetLeft - (pista.clientWidth - el.clientWidth) / 2, behavior: "smooth" });
-  marcarPunto(i);
+let animando = false;
+function moverA(destino, ms){
+  const desde = pista.scrollLeft, delta = destino - desde;
+  if(!ms || sinMovimiento || Math.abs(delta) < 2){ pista.scrollLeft = destino; return; }
+  animando = true; pista.style.scrollSnapType = "none";
+  const t0 = performance.now();
+  const paso = t => {
+    const k = Math.min((t - t0) / ms, 1);
+    const e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+    pista.scrollLeft = desde + delta * e;
+    if(k < 1) requestAnimationFrame(paso); else { pista.style.scrollSnapType = ""; animando = false; }
+  };
+  requestAnimationFrame(paso);
+}
+const MS_CAMBIO = 700;   // duración del cambio de imagen (velocidad media)
+function irOferta(i, ya){
+  const n = OFERTAS.length, nuevo = (i % n + n) % n;
+  const el = slides()[nuevo];
+  const destino = el.offsetLeft - (pista.clientWidth - el.clientWidth) / 2;
+  const vuelta = (ofertaIdx === n - 1 && nuevo === 0) || (ofertaIdx === 0 && nuevo === n - 1);
+  marcarPunto(nuevo);
+  if(ya){ pista.scrollLeft = destino; return; }
+  if(vuelta && !sinMovimiento){
+    animando = true; pista.style.transition = "opacity .3s"; pista.style.opacity = 0;
+    setTimeout(() => {
+      pista.style.scrollSnapType = "none"; pista.scrollLeft = destino; pista.style.scrollSnapType = "";
+      pista.style.opacity = 1; setTimeout(() => { animando = false; pista.style.transition = ""; }, 320);
+    }, 310);
+    return;
+  }
+  moverA(destino, Math.abs(nuevo - ofertaIdx) > 1 ? MS_CAMBIO + 300 : MS_CAMBIO);
 }
 let rafScroll = 0;
 pista.addEventListener("scroll", () => {
   cancelAnimationFrame(rafScroll);
   rafScroll = requestAnimationFrame(() => {
+    if(animando) return;
     const centro = pista.scrollLeft + pista.clientWidth / 2;
     let mejor = 0, dist = Infinity;
     slides().forEach((el,k) => { const d = Math.abs(el.offsetLeft + el.clientWidth / 2 - centro); if(d < dist){ dist = d; mejor = k; } });
     if(mejor !== ofertaIdx) marcarPunto(mejor);
   });
 }, { passive: true });
-$("#prev").onclick = () => irOferta(ofertaIdx - 1);
-$("#next").onclick = () => irOferta(ofertaIdx + 1);
-$("#puntos").addEventListener("click", e => { const b = e.target.closest("[data-punto]"); if(b) irOferta(+b.dataset.punto); });
+$("#prev").onclick = () => { irOferta(ofertaIdx - 1); iniciarCarrusel(); };
+$("#next").onclick = () => { irOferta(ofertaIdx + 1); iniciarCarrusel(); };
+$("#puntos").addEventListener("click", e => { const b = e.target.closest("[data-punto]"); if(b){ irOferta(+b.dataset.punto); iniciarCarrusel(); } });
 ["pointerenter","focusin","touchstart"].forEach(ev => $(".carr").addEventListener(ev, () => { pausa = true; }, { passive: true }));
 ["pointerleave","focusout","touchend"].forEach(ev => $(".carr").addEventListener(ev, () => { pausa = false; }, { passive: true }));
 const sinMovimiento = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -476,7 +503,7 @@ function router(){
   $("#vistaTienda").hidden = !tienda;
   $("#vistaInicio").hidden = tienda;
   document.querySelectorAll("[data-nav]").forEach(a => a.classList.toggle("on", (a.dataset.nav === "tienda") === tienda));
-  if(!tienda){ irOferta(0); iniciarCarrusel(); }
+  if(!tienda){ irOferta(0, true); iniciarCarrusel(); }
   window.scrollTo({ top: 0 });
 }
 window.addEventListener("hashchange", router);

@@ -98,6 +98,36 @@
   .linea b{color:var(--text)}
   .linea b.free{color:var(--ok)}
   .aviso{background:rgba(212,175,55,.08);border:1px solid rgba(212,175,55,.35);color:var(--gold2);border-radius:10px;padding:8px 10px;font-size:.78rem}
+  .bar{flex-wrap:wrap;row-gap:8px}
+  .bar .spacer{display:none}
+  .brand{flex:1;min-width:0}
+  .cart-btn{white-space:nowrap}
+  .nav{order:3;width:100%;display:flex;gap:6px}
+  .nav a{color:var(--muted);text-decoration:none;font-weight:700;font-size:.9rem;padding:6px 16px;border-radius:999px;border:1px solid transparent}
+  .nav a:hover{color:var(--text)}
+  .nav a.on{color:#111;background:var(--gold)}
+  .inicio{max-width:1100px;margin:0 auto;padding:18px 16px 80px}
+  .inicio h2{font-size:1.15rem;margin:0 0 4px}
+  .inicio .sub{color:var(--muted);font-size:.85rem;margin:0 0 12px}
+  .carr{position:relative}
+  .pista{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;position:relative;padding:4px 0;-webkit-overflow-scrolling:touch}
+  .pista::-webkit-scrollbar{display:none}
+  .slide{flex:0 0 min(88%,420px);scroll-snap-align:center;border-radius:16px;overflow:hidden;border:1px solid var(--line);display:block;background:var(--panel)}
+  .slide:hover,.slide:focus-visible{border-color:var(--gold)}
+  .slide img{display:block;width:100%;height:auto;aspect-ratio:1122/1402}
+  .flecha{position:absolute;top:50%;transform:translateY(-50%);width:40px;height:40px;border-radius:50%;border:1px solid var(--gold);background:rgba(11,11,11,.8);color:var(--gold);font-size:1.4rem;line-height:1;z-index:2}
+  .flecha.prev{left:4px}
+  .flecha.next{right:4px}
+  .puntos{display:flex;justify-content:center;gap:8px;margin:12px 0 0}
+  .punto{width:9px;height:9px;border-radius:999px;border:0;background:var(--line);padding:0;transition:width .2s}
+  .punto.on{background:var(--gold);width:22px}
+  .cats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:24px}
+  .catcard{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;color:var(--text);display:flex;flex-direction:column;gap:4px;text-decoration:none}
+  .catcard:hover{border-color:var(--gold)}
+  .catcard .e{font-size:1.8rem}
+  .catcard b{font-size:1.05rem}
+  .catcard span{color:var(--muted);font-size:.85rem}
+  .catcard em{font-style:normal;color:var(--gold);font-weight:700;margin-top:6px}
   footer{border-top:1px solid var(--line);color:var(--muted);text-align:center;padding:24px 16px;font-size:.85rem}
   footer a{color:var(--gold)}
 </style>
@@ -110,6 +140,7 @@
     <div class="spacer"></div>
     <button class="install" id="installBtn">⬇ Instalar app</button>
     <button class="cart-btn" id="openCart" aria-label="Abrir carrito">🛒 Carrito <span class="n" id="count">0</span></button>
+    <nav class="nav" aria-label="Principal"><a href="#inicio" data-nav="inicio">Inicio</a><a href="#tienda" data-nav="tienda">Tienda</a></nav>
   </div>
 </header>
 
@@ -118,6 +149,19 @@
   <p>Elige tus productos, arma el carrito y envía el pedido por WhatsApp. Te confirmamos disponibilidad y forma de pago.<br><strong class="gratis">🚚 Envíos gratis por compras desde <span id="heroGratis"></span></strong></p>
 </section>
 
+<section class="inicio" id="vistaInicio" hidden>
+  <h2>Ofertas del Tío King</h2>
+  <p class="sub">Desliza o toca una oferta para ver los productos.</p>
+  <div class="carr">
+    <button class="flecha prev" id="prev" aria-label="Oferta anterior">‹</button>
+    <div class="pista" id="pista" role="region" aria-roledescription="carrusel" aria-label="Ofertas"></div>
+    <button class="flecha next" id="next" aria-label="Siguiente oferta">›</button>
+  </div>
+  <div class="puntos" id="puntos"></div>
+  <div class="cats" id="cats"></div>
+</section>
+
+<div id="vistaTienda" hidden>
 <div class="tools"><input id="q" type="search" placeholder="Buscar en toda la tienda..." aria-label="Buscar"></div>
 <div class="chips" id="chips" role="tablist" aria-label="Categorías"></div>
 
@@ -126,6 +170,7 @@
   <div class="grid" id="grid"></div>
   <p class="empty" id="empty" hidden>No encontramos productos con esa búsqueda.</p>
 </main>
+</div>
 
 <footer>
   King of Gamers TCG · Chile · Precios en CLP, IVA incluido.<br>
@@ -321,10 +366,8 @@ document.addEventListener("click", e => {
   const t = e.target;
   const tab = t.closest("[data-c]");
   if(tab){
-    cat = tab.dataset.c; busca = ""; $("#q").value = "";
-    try { history.replaceState(null, "", "#" + slugCat(cat)); } catch(e){}
-    renderChips(); renderGrid();
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    const h = slugCat(tab.dataset.c);
+    if(location.hash.slice(1) === h) router(); else location.hash = h;
   }
   if(t.dataset.add){ const p=prod(t.dataset.add); cart[p.id]=Math.min((cart[p.id]||0)+1,maxStock(p)); renderCart(); }
   if(t.dataset.inc){ const p=prod(t.dataset.inc); cart[p.id]=Math.min(cart[p.id]+1,maxStock(p)); renderCart(); }
@@ -371,6 +414,73 @@ $("#send").onclick = () => {
 };
 
 renderChips(); renderGrid(); renderCart();
+
+/* ===== Inicio: carrusel de ofertas y accesos a categorías ===== */
+const OFERTAS = [
+  { img:"img/ofertas/oferta-cazadores-hijos.webp", alt:"Oferta: Cazadores Nocturnos e Hijos de la Noche, ahora $21.990 c/u, antes $26.990" },
+  { img:"img/ofertas/oferta-carmilla-abismo-tinieblas.webp", alt:"Oferta: Carmilla la Condesa, Abismo y Tinieblas, ahora $24.990 c/u, antes $29.990" },
+  { img:"img/ofertas/oferta-imperio-guerreros-eterno.webp", alt:"Oferta: Imperio de Guerreros e Imperio Eterno, ahora $7.990 c/u, antes $12.990" },
+  { img:"img/ofertas/oferta-leyendas-dracula.webp", alt:"Oferta: Leyendas Primera Era y Rey Vampiro Drácula, ahora $39.990 c/u, antes $49.990" },
+];
+const OFERTAS_VA_A = "mitos-y-leyendas";   // categoría a la que lleva tocar una oferta
+const pista = $("#pista");
+pista.innerHTML = OFERTAS.map((o,i) => `<a class="slide" href="#${OFERTAS_VA_A}" aria-label="${esc(o.alt)}"><img src="${esc(o.img)}" alt="${esc(o.alt)}" ${i===0?'fetchpriority="high"':'loading="lazy"'}></a>`).join("");
+$("#puntos").innerHTML = OFERTAS.map((o,i) => `<button class="punto ${i===0?"on":""}" data-punto="${i}" aria-label="Ir a la oferta ${i+1}"></button>`).join("");
+$("#cats").innerHTML = CATS.map(c => {
+  const lista = PRODUCTOS.filter(p => p.categoria === c);
+  return `<a class="catcard" href="#${slugCat(c)}"><div class="e">${esc(lista[0].emoji||"🃏")}</div><b>${esc(c)}</b><span>${lista.length} productos</span><em>Ver productos →</em></a>`;
+}).join("");
+
+let ofertaIdx = 0, auto = null, pausa = false;
+const slides = () => [...pista.children];
+function marcarPunto(i){
+  ofertaIdx = i;
+  document.querySelectorAll(".punto").forEach((d,k) => d.classList.toggle("on", k===i));
+}
+function irOferta(i){
+  const n = OFERTAS.length; i = (i % n + n) % n;
+  const el = slides()[i];
+  pista.scrollTo({ left: el.offsetLeft - (pista.clientWidth - el.clientWidth) / 2, behavior: "smooth" });
+  marcarPunto(i);
+}
+let rafScroll = 0;
+pista.addEventListener("scroll", () => {
+  cancelAnimationFrame(rafScroll);
+  rafScroll = requestAnimationFrame(() => {
+    const centro = pista.scrollLeft + pista.clientWidth / 2;
+    let mejor = 0, dist = Infinity;
+    slides().forEach((el,k) => { const d = Math.abs(el.offsetLeft + el.clientWidth / 2 - centro); if(d < dist){ dist = d; mejor = k; } });
+    if(mejor !== ofertaIdx) marcarPunto(mejor);
+  });
+}, { passive: true });
+$("#prev").onclick = () => irOferta(ofertaIdx - 1);
+$("#next").onclick = () => irOferta(ofertaIdx + 1);
+$("#puntos").addEventListener("click", e => { const b = e.target.closest("[data-punto]"); if(b) irOferta(+b.dataset.punto); });
+["pointerenter","focusin","touchstart"].forEach(ev => $(".carr").addEventListener(ev, () => { pausa = true; }, { passive: true }));
+["pointerleave","focusout","touchend"].forEach(ev => $(".carr").addEventListener(ev, () => { pausa = false; }, { passive: true }));
+const sinMovimiento = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+function iniciarCarrusel(){
+  detenerCarrusel();
+  if(sinMovimiento) return;
+  auto = setInterval(() => { if(!pausa && !document.hidden) irOferta(ofertaIdx + 1); }, 5000);
+}
+function detenerCarrusel(){ clearInterval(auto); auto = null; }
+
+/* ===== Navegación entre Inicio y Tienda (por la dirección #) ===== */
+function router(){
+  const h = location.hash.slice(1);
+  const c = CATS.find(x => slugCat(x) === h);
+  const tienda = !!c || h === "tienda";
+  if(c) cat = c;
+  if(tienda){ busca = ""; $("#q").value = ""; renderChips(); renderGrid(); detenerCarrusel(); }
+  $("#vistaTienda").hidden = !tienda;
+  $("#vistaInicio").hidden = tienda;
+  document.querySelectorAll("[data-nav]").forEach(a => a.classList.toggle("on", (a.dataset.nav === "tienda") === tienda));
+  if(!tienda){ irOferta(0); iniciarCarrusel(); }
+  window.scrollTo({ top: 0 });
+}
+window.addEventListener("hashchange", router);
+router();
 const ajustarTabs = () => document.documentElement.style.setProperty("--hh", document.querySelector("header").offsetHeight + "px");
 ajustarTabs(); window.addEventListener("resize", ajustarTabs); window.addEventListener("load", ajustarTabs);
 $("#heroGratis").textContent = clp(CONFIG.envioGratisDesde);

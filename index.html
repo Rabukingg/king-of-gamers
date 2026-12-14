@@ -161,6 +161,19 @@
   }
   @media (prefers-reduced-motion:reduce){header::after{animation:none}}
   .inicio{max-width:1100px;margin:0 auto;padding:18px 16px 80px}
+  .faq{max-width:760px;margin:0 auto;padding:18px 16px 80px}
+  .faq h2{font-size:1.25rem;margin:0 0 4px}
+  .faq .sub{color:var(--muted);font-size:.88rem;margin:0 0 14px}
+  .faq details{background:rgba(22,15,38,.88);border:1px solid rgba(212,175,55,.28);border-radius:14px;margin:0 0 10px;overflow:hidden;backdrop-filter:blur(6px)}
+  .faq details[open]{border-color:var(--gold);box-shadow:0 4px 18px rgba(212,175,55,.15)}
+  .faq summary{list-style:none;cursor:pointer;padding:14px 44px 14px 16px;font-weight:700;position:relative;color:var(--text)}
+  .faq summary::-webkit-details-marker{display:none}
+  .faq summary::after{content:"+";position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:1.4rem;line-height:1;color:var(--gold);transition:transform .2s}
+  .faq details[open] summary::after{transform:translateY(-50%) rotate(45deg)}
+  .faq summary:hover{color:var(--gold2)}
+  .faq .resp{padding:0 16px 16px;color:var(--muted);font-size:.92rem;line-height:1.55}
+  .faq .resp b{color:var(--text)}
+  .faq-wa{display:block;text-align:center;margin-top:16px;padding:13px 16px;border-radius:14px;text-decoration:none;font-weight:800;color:#111;background:#25d366}
   .inicio h2{font-size:1.15rem;margin:0 0 4px}
   .inicio .sub{color:var(--muted);font-size:.85rem;margin:0 0 12px}
   .carr{position:relative;max-width:640px;margin:0 auto}
@@ -205,7 +218,7 @@
     <div class="spacer"></div>
     <button class="install" id="installBtn">⬇ Instalar app</button>
     <button class="cart-btn" id="openCart" aria-label="Abrir carrito">🛒 Carrito <span class="n" id="count">0</span></button>
-    <nav class="nav" aria-label="Principal"><a href="#inicio" data-nav="inicio">Inicio</a><a href="#tienda" data-nav="tienda">Tienda</a></nav>
+    <nav class="nav" aria-label="Principal"><a href="#inicio" data-nav="inicio">Inicio</a><a href="#tienda" data-nav="tienda">Tienda</a><a href="#preguntas" data-nav="preguntas">Preguntas</a></nav>
   </div>
 </header>
 
@@ -229,6 +242,13 @@
     <em>Unirme →</em>
   </a>
   <div class="cats" id="cats"></div>
+</section>
+
+<section class="faq" id="vistaFaq" hidden>
+  <h2>Preguntas frecuentes</h2>
+  <p class="sub">Resolvemos las dudas más comunes sobre pedidos, envíos y pagos.</p>
+  <div id="faqLista"></div>
+  <a class="faq-wa" id="faqWa" href="#" target="_blank" rel="noopener">¿Otra duda? Escríbenos por WhatsApp →</a>
 </section>
 
 <div id="vistaTienda" hidden>
@@ -572,17 +592,37 @@ function iniciarCarrusel(){
 }
 function detenerCarrusel(){ clearInterval(auto); auto = null; }
 
+/* ===== Preguntas frecuentes ===== */
+const FAQ = [
+  ["¿Cómo hago un pedido?", "Elige tus productos en la <b>Tienda</b> y agrégalos al carrito. Al abrir el carrito escribe tu nombre, elige retiro o envío y toca el botón de WhatsApp: se abre un mensaje con tu pedido ya escrito, solo tienes que enviarlo."],
+  ["¿Se paga en la página?", "No. La página arma tu pedido y lo envía por WhatsApp. Ahí te confirmamos la disponibilidad y la forma de pago."],
+  ["¿Cuánto cuesta el envío?", "El costo estimado es de <b>$5.990</b>. Las compras desde <b>$75.000</b> tienen <b>envío gratis</b>. Es un valor estimado: el valor final te lo confirmamos por WhatsApp."],
+  ["¿Puedo retirar mi pedido en tienda?", "Sí. En el carrito elige <b>Retiro en tienda</b> y no se cobra envío. Te indicamos por WhatsApp cómo y cuándo retirarlo."],
+  ["¿Qué datos piden para el envío?", "Dirección, comuna y región. Solo los usamos para coordinar la entrega de tu pedido."],
+  ["¿Los precios incluyen IVA?", "Sí, los precios están en pesos chilenos (CLP) con IVA incluido."],
+  ["¿Qué significa que un producto esté agotado?", "Que por ahora no tenemos stock y no se puede agregar al carrito. Escríbenos por WhatsApp si quieres que te avisemos cuando vuelva."],
+  ["¿Los productos están en inglés o en español?", "Cada producto indica el idioma en su nombre, por ejemplo <b>(Inglés)</b> o <b>(Español)</b>. Si tienes dudas, pregúntanos antes de comprar."],
+  ["¿Cómo me entero de las ofertas?", "Mira el carrusel de <b>Ofertas del Tío King</b> en Inicio y únete a nuestro grupo de WhatsApp: ahí avisamos cada oferta nueva."],
+  ["¿Puedo instalar la tienda como app?", "Sí. En el celular, usa el botón <b>Instalar app</b> de la barra superior o la opción <b>Añadir a pantalla de inicio</b> de tu navegador."]
+];
+$("#faqLista").innerHTML = FAQ.map(([q,a]) => `<details><summary>${q}</summary><div class="resp">${a}</div></details>`).join("");
+$("#faqWa").href = "https://wa.me/" + CONFIG.whatsapp + "?text=" + encodeURIComponent("Hola, tengo una consulta sobre la tienda King of Gamers.");
+
 /* ===== Navegación entre Inicio y Tienda (por la dirección #) ===== */
 function router(){
   const h = location.hash.slice(1);
   const c = CATS.find(x => slugCat(x) === h);
-  const tienda = !!c || h === "tienda";
+  const faq = h === "preguntas";
+  const tienda = !faq && (!!c || h === "tienda");
   if(c) cat = c;
   if(tienda){ busca = ""; $("#q").value = ""; renderChips(); renderGrid(); detenerCarrusel(); }
   $("#vistaTienda").hidden = !tienda;
-  $("#vistaInicio").hidden = tienda;
-  document.querySelectorAll("[data-nav]").forEach(a => a.classList.toggle("on", (a.dataset.nav === "tienda") === tienda));
-  if(!tienda){ irOferta(0, true); iniciarCarrusel(); }
+  $("#vistaFaq").hidden = !faq;
+  $("#vistaInicio").hidden = tienda || faq;
+  const activo = faq ? "preguntas" : tienda ? "tienda" : "inicio";
+  document.querySelectorAll("[data-nav]").forEach(a => a.classList.toggle("on", a.dataset.nav === activo));
+  if(faq) detenerCarrusel();
+  else if(!tienda){ irOferta(0, true); iniciarCarrusel(); }
   window.scrollTo({ top: 0 });
 }
 window.addEventListener("hashchange", router);

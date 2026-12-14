@@ -437,37 +437,23 @@ function marcarPunto(i){
   ofertaIdx = i;
   document.querySelectorAll(".punto").forEach((d,k) => d.classList.toggle("on", k===i));
 }
-let animando = false;
-function moverA(destino, ms){
-  const desde = pista.scrollLeft, delta = destino - desde;
-  if(!ms || sinMovimiento || Math.abs(delta) < 2){ pista.scrollLeft = destino; return; }
-  animando = true; pista.style.scrollSnapType = "none";
-  const t0 = performance.now();
-  const paso = t => {
-    const k = Math.min((t - t0) / ms, 1);
-    const e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
-    pista.scrollLeft = desde + delta * e;
-    if(k < 1) requestAnimationFrame(paso); else { pista.style.scrollSnapType = ""; animando = false; }
-  };
-  requestAnimationFrame(paso);
-}
-const MS_CAMBIO = 700;   // duración del cambio de imagen (velocidad media)
+let animando = false, tFundir1 = 0, tFundir2 = 0;
+const MS_FUNDIDO = 350;   // mitad del cambio: se desvanece (350 ms) y aparece la siguiente (350 ms)
 function irOferta(i, ya){
   const n = OFERTAS.length, nuevo = (i % n + n) % n;
   const el = slides()[nuevo];
   const destino = el.offsetLeft - (pista.clientWidth - el.clientWidth) / 2;
-  const vuelta = (ofertaIdx === n - 1 && nuevo === 0) || (ofertaIdx === 0 && nuevo === n - 1);
-  marcarPunto(nuevo);
-  if(ya){ pista.scrollLeft = destino; return; }
-  if(vuelta && !sinMovimiento){
-    animando = true; pista.style.transition = "opacity .3s"; pista.style.opacity = 0;
-    setTimeout(() => {
-      pista.style.scrollSnapType = "none"; pista.scrollLeft = destino; pista.style.scrollSnapType = "";
-      pista.style.opacity = 1; setTimeout(() => { animando = false; pista.style.transition = ""; }, 320);
-    }, 310);
-    return;
-  }
-  moverA(destino, Math.abs(nuevo - ofertaIdx) > 1 ? MS_CAMBIO + 300 : MS_CAMBIO);
+  ofertaIdx = nuevo;
+  clearTimeout(tFundir1); clearTimeout(tFundir2);
+  if(ya || sinMovimiento){ marcarPunto(nuevo); pista.style.transition = ""; pista.style.opacity = 1; pista.scrollLeft = destino; animando = false; return; }
+  animando = true;
+  pista.style.transition = `opacity ${MS_FUNDIDO}ms ease`;
+  pista.style.opacity = 0;
+  tFundir1 = setTimeout(() => {
+    pista.style.scrollSnapType = "none"; pista.scrollLeft = destino; pista.style.scrollSnapType = "";
+    pista.style.opacity = 1; marcarPunto(nuevo);
+    tFundir2 = setTimeout(() => { animando = false; pista.style.transition = ""; }, MS_FUNDIDO + 20);
+  }, MS_FUNDIDO + 10);
 }
 let rafScroll = 0;
 pista.addEventListener("scroll", () => {

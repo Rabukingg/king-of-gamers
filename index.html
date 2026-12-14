@@ -111,11 +111,12 @@
   .inicio h2{font-size:1.15rem;margin:0 0 4px}
   .inicio .sub{color:var(--muted);font-size:.85rem;margin:0 0 12px}
   .carr{position:relative;max-width:640px;margin:0 auto}
-  .pista{display:flex;gap:0;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;position:relative;padding:4px 0;-webkit-overflow-scrolling:touch}
-  .pista::-webkit-scrollbar{display:none}
-  .slide{flex:0 0 100%;scroll-snap-align:center;border-radius:16px;overflow:hidden;border:1px solid var(--line);display:block;background:var(--panel)}
-  .slide:hover,.slide:focus-visible{border-color:var(--gold)}
-  .slide img{display:block;width:100%;height:auto;aspect-ratio:1122/1402}
+  .pista{position:relative;aspect-ratio:1122/1402;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#08050f;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+  .slide{position:absolute;inset:0;display:block;opacity:0;z-index:0;pointer-events:none;will-change:opacity;backface-visibility:hidden}
+  .slide.debajo{opacity:1;z-index:1}
+  .slide.on{opacity:1;z-index:2;pointer-events:auto;transition:opacity 900ms cubic-bezier(.4,0,.2,1)}
+  .slide:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+  .slide img{display:block;width:100%;height:100%;object-fit:cover;-webkit-user-drag:none}
   .flecha{position:absolute;top:50%;transform:translateY(-50%);width:40px;height:40px;border-radius:50%;border:1px solid var(--gold);background:rgba(11,11,11,.8);color:var(--gold);font-size:1.4rem;line-height:1;z-index:2}
   .flecha.prev{left:4px}
   .flecha.next{right:4px}
@@ -426,48 +427,56 @@ const OFERTAS = [
 ];
 const OFERTAS_VA_A = "mitos-y-leyendas";   // categoría a la que lleva tocar una oferta
 const pista = $("#pista");
-pista.innerHTML = OFERTAS.map((o,i) => `<a class="slide" href="#${OFERTAS_VA_A}" aria-label="${esc(o.alt)}"><img src="${esc(o.img)}" alt="${esc(o.alt)}" ${i===0?'fetchpriority="high"':'loading="lazy"'}></a>`).join("");
+pista.innerHTML = OFERTAS.map((o,i) => `<a class="slide" draggable="false" href="#${OFERTAS_VA_A}" aria-label="${esc(o.alt)}"><img src="${esc(o.img)}" alt="${esc(o.alt)}" draggable="false" decoding="async" ${i===0?'fetchpriority="high"':''}></a>`).join("");
 $("#puntos").innerHTML = OFERTAS.map((o,i) => `<button class="punto ${i===0?"on":""}" data-punto="${i}" aria-label="Ir a la oferta ${i+1}"></button>`).join("");
 $("#cats").innerHTML = CATS.map(c => {
   const lista = PRODUCTOS.filter(p => p.categoria === c);
   return `<a class="catcard" href="#${slugCat(c)}"><div class="e">${esc(lista[0].emoji||"🃏")}</div><b>${esc(c)}</b><span>${lista.length} productos</span><em>Ver productos →</em></a>`;
 }).join("");
 
-let ofertaIdx = 0, auto = null, pausa = false;
+let ofertaIdx = 0, mostrada = -1, enCurso = false, tFin = 0, auto = null, pausa = false;
 const slides = () => [...pista.children];
+const MS_CRUCE = 900;   // duración del cruce entre ofertas (debe coincidir con el CSS de .slide.on)
 function marcarPunto(i){
   ofertaIdx = i;
   document.querySelectorAll(".punto").forEach((d,k) => d.classList.toggle("on", k===i));
 }
-let animando = false, tFundir1 = 0, tFundir2 = 0;
-const MS_FUNDIDO = 350;   // mitad del cambio: se desvanece (350 ms) y aparece la siguiente (350 ms)
-function irOferta(i, ya){
-  const n = OFERTAS.length, nuevo = (i % n + n) % n;
-  const el = slides()[nuevo];
-  const destino = el.offsetLeft - (pista.clientWidth - el.clientWidth) / 2;
-  ofertaIdx = nuevo;
-  clearTimeout(tFundir1); clearTimeout(tFundir2);
-  if(ya || sinMovimiento){ marcarPunto(nuevo); pista.style.transition = ""; pista.style.opacity = 1; pista.scrollLeft = destino; animando = false; return; }
-  animando = true;
-  pista.style.transition = `opacity ${MS_FUNDIDO}ms ease`;
-  pista.style.opacity = 0;
-  tFundir1 = setTimeout(() => {
-    pista.style.scrollSnapType = "none"; pista.scrollLeft = destino; pista.style.scrollSnapType = "";
-    pista.style.opacity = 1; marcarPunto(nuevo);
-    tFundir2 = setTimeout(() => { animando = false; pista.style.transition = ""; }, MS_FUNDIDO + 20);
-  }, MS_FUNDIDO + 10);
+// La oferta nueva aparece por encima mientras la anterior sigue visible debajo:
+// nunca queda un hueco ni se ve el fondo entre una y otra.
+function cambiar(){
+  if(ofertaIdx === mostrada){ enCurso = false; return; }
+  enCurso = true;
+  const todas = slides(), prev = todas[mostrada], next = todas[ofertaIdx];
+  todas.forEach(s => { if(s !== prev && s !== next) s.classList.remove("on","debajo"); });
+  if(prev){ prev.classList.remove("on"); prev.classList.add("debajo"); }
+  next.classList.remove("debajo"); next.classList.add("on");
+  mostrada = ofertaIdx;
+  clearTimeout(tFin);
+  tFin = setTimeout(() => { if(prev) prev.classList.remove("debajo"); cambiar(); }, MS_CRUCE + 40);
 }
-let rafScroll = 0;
-pista.addEventListener("scroll", () => {
-  cancelAnimationFrame(rafScroll);
-  rafScroll = requestAnimationFrame(() => {
-    if(animando) return;
-    const centro = pista.scrollLeft + pista.clientWidth / 2;
-    let mejor = 0, dist = Infinity;
-    slides().forEach((el,k) => { const d = Math.abs(el.offsetLeft + el.clientWidth / 2 - centro); if(d < dist){ dist = d; mejor = k; } });
-    if(mejor !== ofertaIdx) marcarPunto(mejor);
-  });
-}, { passive: true });
+function irOferta(i, ya){
+  const n = OFERTAS.length;
+  marcarPunto((i % n + n) % n);
+  if(ya || sinMovimiento){
+    clearTimeout(tFin); enCurso = false;
+    const todas = slides(); todas.forEach(s => { s.style.transition = "none"; s.classList.remove("on","debajo"); });
+    todas[ofertaIdx].classList.add("on"); mostrada = ofertaIdx;
+    requestAnimationFrame(() => todas.forEach(s => { s.style.transition = ""; }));
+    return;
+  }
+  if(!enCurso) cambiar();
+}
+// Deslizar con el dedo o arrastrar con el mouse
+let x0 = null, arrastre = false;
+pista.addEventListener("pointerdown", e => { x0 = e.clientX; arrastre = false; });
+pista.addEventListener("pointerup", e => {
+  if(x0 === null) return;
+  const dx = e.clientX - x0; x0 = null;
+  if(Math.abs(dx) > 40){ arrastre = true; irOferta(ofertaIdx + (dx < 0 ? 1 : -1)); iniciarCarrusel(); }
+});
+pista.addEventListener("pointercancel", () => { x0 = null; });
+pista.addEventListener("click", e => { if(arrastre){ e.preventDefault(); arrastre = false; } }, true);
+slides().forEach(sl => { const im = sl.querySelector("img"); if(im && im.decode) im.decode().catch(() => {}); });
 $("#prev").onclick = () => { irOferta(ofertaIdx - 1); iniciarCarrusel(); };
 $("#next").onclick = () => { irOferta(ofertaIdx + 1); iniciarCarrusel(); };
 $("#puntos").addEventListener("click", e => { const b = e.target.closest("[data-punto]"); if(b){ irOferta(+b.dataset.punto); iniciarCarrusel(); } });

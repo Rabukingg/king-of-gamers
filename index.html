@@ -107,6 +107,15 @@
   .foot input:focus,.foot textarea:focus{outline:2px solid var(--gold)}
   .total{display:flex;justify-content:space-between;font-size:1.15rem;font-weight:800}
   .total b{color:var(--gold2)}
+  .pay{background:linear-gradient(180deg,#f3d467,#d4af37 55%,#b08d22);color:#111;border:0;border-radius:12px;padding:14px;font-weight:800;font-size:1rem;cursor:pointer}
+  .pay:disabled{opacity:.6;cursor:wait}
+  button.sec{background:transparent!important;color:var(--text)!important;border:1px solid rgba(212,175,55,.5)!important;font-weight:700!important}
+  .pagores{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.75);display:grid;place-items:center;padding:16px}
+  .pagores[hidden]{display:none}
+  .pagores-box{background:#160f26;border:1px solid var(--gold);border-radius:18px;max-width:420px;width:100%;padding:22px;text-align:center;display:flex;flex-direction:column;gap:12px;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+  .pagores-box h3{margin:0;font-size:1.3rem}
+  .pagores-box p{margin:0;color:var(--muted);line-height:1.5}
+  .pagores-box a.wa,.pagores-box button{display:block;text-align:center;text-decoration:none;border-radius:12px;padding:14px;font-weight:800;cursor:pointer}
   .wa{background:#25d366;color:#052e16;border:0;border-radius:12px;padding:14px;font-weight:800;font-size:1rem}
   .wa:disabled{opacity:.4;cursor:not-allowed}
   .note{color:var(--muted);font-size:.75rem;text-align:center}
@@ -305,6 +314,7 @@
   <div class="items" id="items"></div>
   <div class="foot">
     <input id="cliente" placeholder="Tu nombre *" autocomplete="name">
+    <input id="correo" type="email" placeholder="Tu correo (para el comprobante) *" autocomplete="email" hidden>
     <div class="entrega" id="entrega">
       <label class="on"><input type="radio" name="modo" value="retiro" checked> 🏪 Retiro en tienda</label>
       <label><input type="radio" name="modo" value="envio"> 🚚 Envío</label>
@@ -327,10 +337,14 @@
     <div class="linea" id="lineaEnvio" hidden><span>Envío (estimado)</span><b id="envioMonto">$0</b></div>
     <div class="total"><span>Total</span><b id="total">$0</b></div>
     <div class="err" id="err"></div>
+    <button class="pay" id="pagar" hidden>💳 Pagar en línea</button>
+    <div class="note" id="notaPago" hidden>Tarjeta de crédito, débito o transferencia, con Flow (Webpay). Pagas seguro y vuelves a la tienda.</div>
     <button class="wa" id="send" disabled>Enviar pedido por WhatsApp</button>
-    <div class="note">Se abrirá WhatsApp con tu pedido ya escrito. Solo debes presionar enviar. El valor del envío es un estimado y se confirma por WhatsApp.</div>
+    <div class="note" id="notaWa">Se abrirá WhatsApp con tu pedido ya escrito. Solo debes presionar enviar. El valor del envío es un estimado y se confirma por WhatsApp.</div>
   </div>
 </aside>
+
+<div class="pagores" id="pagoRes" hidden><div class="pagores-box" id="pagoResCont"></div></div>
 
 <script>
 /* =====================================================
@@ -348,6 +362,9 @@ const CONFIG = {
   canalWhatsApp: "https://chat.whatsapp.com/CDJOCIGs4o7Kd5EGIrcetV",
   // Planilla de Google Sheets con precios y cantidades (hoja "Stock" publicada en la web como CSV).
   // Si lo dejas vacío, la tienda usa los precios y el stock escritos más abajo en PRODUCTOS.
+  // Pago en línea (Flow). Déjalo en false hasta que las claves estén puestas en Vercel.
+  // Para probar sin mostrarlo a los clientes, abre la tienda con ?pago_prueba=1 al final de la dirección.
+  pagoEnLinea: false,
   planillaCSV: "https://docs.google.com/spreadsheets/d/e/2PACX-1vSY6M-_NTup830MWAQQMEY7b-6QuJ3TsDqjCfU5BASzJVASbNkNOSPcmO683Gmw3tkxNuczjYzA0eIe/pub?gid=1997515309&single=true&output=csv",
 };
 
@@ -450,7 +467,7 @@ function renderCart(){
   const total = ids.reduce((a,id)=>a+cart[id]*prod(id).precio,0);
   $("#count").textContent = n;
   totales();
-  $("#send").disabled = n === 0;
+  $("#send").disabled = n === 0; $("#pagar").disabled = n === 0;
   $("#items").innerHTML = ids.length ? ids.map(id => {
     const p = prod(id);
     return `<div class="row">
@@ -513,21 +530,30 @@ $("#openCart").onclick = () => abrir(true);
 $("#closeCart").onclick = () => abrir(false);
 $("#overlay").onclick = () => abrir(false);
 
-$("#send").onclick = () => {
+// Revisa los datos del formulario. Devuelve null (y muestra el error) si falta algo.
+function validarPedido(pideCorreo){
   const nombre = $("#cliente").value.trim();
-  if(!nombre){ $("#err").textContent = "Escribe tu nombre para continuar."; $("#cliente").focus(); return; }
+  if(!nombre){ $("#err").textContent = "Escribe tu nombre para continuar."; $("#cliente").focus(); return null; }
+  const correo = $("#correo").value.trim();
+  if(pideCorreo && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)){ $("#err").textContent = "Escribe un correo válido para enviarte el comprobante."; $("#correo").focus(); return null; }
   const c = calcular();
   let dir="", comuna="", region="";
   if(c.envia){
     dir = $("#dir").value.trim(); comuna = $("#comuna").value.trim(); region = $("#region").value;
-    if(!dir){ $("#err").textContent = "Escribe tu dirección para el envío."; $("#dir").focus(); return; }
-    if(!comuna){ $("#err").textContent = "Escribe tu comuna."; $("#comuna").focus(); return; }
-    if(!region){ $("#err").textContent = "Elige tu región."; $("#region").focus(); return; }
+    if(!dir){ $("#err").textContent = "Escribe tu dirección para el envío."; $("#dir").focus(); return null; }
+    if(!comuna){ $("#err").textContent = "Escribe tu comuna."; $("#comuna").focus(); return null; }
+    if(!region){ $("#err").textContent = "Elige tu región."; $("#region").focus(); return null; }
   }
   $("#err").textContent = "";
+  return { nombre, correo, c, dir, comuna, region, nota: $("#nota").value.trim() };
+}
+
+$("#send").onclick = () => {
+  const v = validarPedido(false); if(!v) return;
+  const { nombre, c, dir, comuna, region } = v;
   const ids = Object.keys(cart);
   const lineas = ids.map(id => { const p=prod(id); return `• ${cart[id]} x ${p.nombre} — ${clp(p.precio*cart[id])}`; });
-  const nota = $("#nota").value.trim();
+  const nota = v.nota;
   const entrega = c.envia
     ? ["*Entrega: Envío*", `Dirección: ${dir}`, `Comuna: ${comuna}`, `Región: ${region}`]
     : ["*Entrega: Retiro en tienda*"];
@@ -546,6 +572,49 @@ $("#send").onclick = () => {
   ].join("\n").trim();
   window.open(`https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
 };
+
+/* ===== Pago en línea (Flow) ===== */
+const PAGO_ON = CONFIG.pagoEnLinea || new URLSearchParams(location.search).has("pago_prueba");
+if(PAGO_ON){
+  $("#correo").hidden = false; $("#pagar").hidden = false; $("#notaPago").hidden = false;
+  $("#send").classList.add("sec"); $("#send").textContent = "Pedir por WhatsApp (sin pagar ahora)";
+  $("#notaWa").textContent = "También puedes coordinar el pago directamente con nosotros por WhatsApp.";
+}
+$("#pagar").onclick = async () => {
+  const v = validarPedido(true); if(!v) return;
+  const btn = $("#pagar"); btn.disabled = true; btn.textContent = "Redirigiendo al pago…";
+  try{
+    const r = await fetch("/api/crear-pago", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
+      items: Object.keys(cart).map(id => ({ id, qty: cart[id] })), nombre: v.nombre, email: v.correo,
+      modo: v.c.envia ? "envio" : "retiro", dir: v.dir, comuna: v.comuna, region: v.region, nota: v.nota }) });
+    const j = await r.json().catch(() => ({}));
+    if(r.ok && j.url){ location.href = j.url; return; }
+    $("#err").textContent = j.error || "No se pudo iniciar el pago. Intenta de nuevo o pide por WhatsApp.";
+  }catch(e){ $("#err").textContent = "No pudimos conectar con el pago. Revisa tu internet o pide por WhatsApp."; }
+  btn.disabled = false; btn.textContent = "💳 Pagar en línea";
+};
+// Al volver desde Flow: la tienda le pregunta al servidor el resultado real del pago.
+(async function resultadoPago(){
+  const q = new URLSearchParams(location.search);
+  if(!q.has("pago")) return;
+  const token = q.get("token") || "";
+  history.replaceState(null, "", location.pathname + location.hash);
+  const box = $("#pagoRes"), cont = $("#pagoResCont"); box.hidden = false; cont.innerHTML = "<p>Confirmando tu pago…</p>";
+  let d = null;
+  try{ const r = await fetch("/api/estado?token=" + encodeURIComponent(token)); if(r.ok) d = await r.json(); }catch(e){}
+  if(!d){ cont.innerHTML = "<h3>No pudimos confirmar tu pago</h3><p>Si te cobraron, escríbenos por WhatsApp y lo revisamos juntos.</p><button class=\"wa\" id=\"pagoCerrar\">Volver a la tienda</button>"; }
+  else if(d.estado === 2){
+    cart = {}; guardar(); renderCart(); renderGrid();
+    const pd = d.pedido || {};
+    const lineas = (pd.lineas || []).map(l => `• ${l.qty} x ${l.nombre}`);
+    const entrega = pd.modo === "envio" ? ["*Entrega: Envío*", `Dirección: ${pd.dir}`, `Comuna: ${pd.comuna}`, `Región: ${pd.region}`] : ["*Entrega: Retiro en tienda*"];
+    const msg = [`*Pedido PAGADO en línea — ${CONFIG.tienda}*`, `Cliente: ${pd.nombre || ""}`, ...entrega, "", ...lineas, "", `*Total pagado: ${clp(d.monto)}*`, `Orden: ${d.orden} (Flow ${d.flowOrder})`, pd.nota ? `\nComentario: ${pd.nota}` : ""].join("\n").trim();
+    cont.innerHTML = `<h3>✅ ¡Pago aprobado!</h3><p>Gracias por tu compra. Total pagado: <b>${clp(d.monto)}</b><br>Orden: <b>${esc(d.orden)}</b></p><p>Avísanos por WhatsApp para coordinar ${pd.modo === "envio" ? "el envío" : "el retiro"}:</p><a class="wa" id="pagoWa" target="_blank" rel="noopener" href="https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(msg)}">Avisar a la tienda por WhatsApp</a><button class="sec" id="pagoCerrar">Cerrar</button>`;
+  }
+  else if(d.estado === 1){ cont.innerHTML = "<h3>⏳ Pago pendiente</h3><p>Tu pago aún no está confirmado. Si ya pagaste, espera unos minutos o escríbenos por WhatsApp.</p><button class=\"sec\" id=\"pagoCerrar\">Cerrar</button>"; }
+  else { cont.innerHTML = "<h3>El pago no se completó</h3><p>No se hizo ningún cobro. Tu carrito sigue guardado: puedes intentar de nuevo o pedir por WhatsApp.</p><button class=\"sec\" id=\"pagoCerrar\">Volver a la tienda</button>"; }
+  const c2 = $("#pagoCerrar"); if(c2) c2.onclick = () => { box.hidden = true; };
+})();
 
 /* ===== Planilla de Google Sheets: precios y stock ===== */
 // La planilla solo puede cambiar el precio y la cantidad de productos que ya existen (se reconocen por su ID).

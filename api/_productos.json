@@ -1,0 +1,138 @@
+[
+ {
+  "id": "30th-celebration-ditto-premium-collection-ingles",
+  "nombre": "30th Celebration Ditto Premium Collection (Inglés)",
+  "precio": 75000
+ },
+ {
+  "id": "mega-forces-tin-mega-darkrai-ex-ingles",
+  "nombre": "Mega Forces Tin Mega-Darkrai ex (Inglés)",
+  "precio": 35000
+ },
+ {
+  "id": "pokemon-30th-celebration-sylveon-ex-tin-ingles",
+  "nombre": "Pokémon 30th Celebration Sylveon ex Tin (Inglés)",
+  "precio": 35000
+ },
+ {
+  "id": "greninja-ex-30-aniversario-tin-ingles",
+  "nombre": "Greninja ex 30 Aniversario Tin (Inglés)",
+  "precio": 35000,
+  "stock": 0
+ },
+ {
+  "id": "mega-forces-tin-mega-dragonite-ex-ingles",
+  "nombre": "Mega Forces Tin Mega-Dragonite ex (Inglés)",
+  "precio": 35000
+ },
+ {
+  "id": "pokemon-academia-de-combate-2024-espanol",
+  "nombre": "Pokémon Academia de Combate 2024 (Español)",
+  "precio": 38000
+ },
+ {
+  "id": "pokeball-tin-tcg",
+  "nombre": "Pokéball Tin TCG",
+  "precio": 19500
+ },
+ {
+  "id": "pokemon-30th-celebration-mewtwo-figure-collection-ingles",
+  "nombre": "Pokémon 30th Celebration Mewtwo Figure Collection (Inglés)",
+  "precio": 60000
+ },
+ {
+  "id": "pokemon-30th-celebration-mew-figure-collection-ingles",
+  "nombre": "Pokémon 30th Celebration Mew Figure Collection (Inglés)",
+  "precio": 60000
+ },
+ {
+  "id": "pokemon-tcg-30th-celebration-binder-collection-ingles",
+  "nombre": "Pokémon TCG 30th Celebration Binder Collection (Inglés)",
+  "precio": 55000
+ },
+ {
+  "id": "etb-delta-reign-ingles",
+  "nombre": "ETB Delta Reign (Inglés)",
+  "precio": 70000
+ },
+ {
+  "id": "booster-bundle-delta-reign-ingles",
+  "nombre": "Booster Bundle Delta Reign (Inglés)",
+  "precio": 38000
+ },
+ {
+  "id": "sobre-delta-reign-ingles",
+  "nombre": "Sobre Delta Reign (Inglés)",
+  "precio": 7000
+ },
+ {
+  "id": "llavero-carta-pokemon",
+  "nombre": "Llavero carta Pokémon",
+  "precio": 1500
+ },
+ {
+  "id": "sobre-tinieblas-umbrias-espanol",
+  "nombre": "Sobre Tinieblas Umbrías (Español)",
+  "precio": 5000
+ },
+ {
+  "id": "llamagedon-juego-de-mesa",
+  "nombre": "Llamagedon juego de mesa",
+  "precio": 15990
+ },
+ {
+  "id": "donde-las-papas-queman-juego-de-mesa",
+  "nombre": "Donde las papas queman juego de mesa",
+  "precio": 15990
+ },
+ {
+  "id": "anda-a-lavar-juego-de-mesa",
+  "nombre": "Anda a lavar juego de mesa",
+  "precio": 15990
+ },
+ {
+  "id": "carmilla-la-condesa",
+  "nombre": "Carmilla, la Condesa",
+  "precio": 24990
+ },
+ {
+  "id": "abismo-producto-especial",
+  "nombre": "Abismo producto especial",
+  "precio": 24990
+ },
+ {
+  "id": "tinieblas-producto-especial",
+  "nombre": "Tinieblas producto especial",
+  "precio": 24990
+ },
+ {
+  "id": "display-sobres-leyendas-primera-era",
+  "nombre": "Display sobres Leyendas Primera Era",
+  "precio": 39990
+ },
+ {
+  "id": "display-sobres-rey-vampiro-dracula",
+  "nombre": "Display sobres Rey Vampiro Drácula",
+  "precio": 39990
+ },
+ {
+  "id": "kit-batalla-dracula-cazadores-nocturnos",
+  "nombre": "Kit Batalla Drácula: Cazadores Nocturnos",
+  "precio": 21990
+ },
+ {
+  "id": "kit-batalla-dracula-hijos-de-la-noche",
+  "nombre": "Kit Batalla Drácula: Hijos de la Noche",
+  "precio": 21990
+ },
+ {
+  "id": "mazo-imperio-de-guerrero",
+  "nombre": "Mazo Imperio de Guerrero",
+  "precio": 7990
+ },
+ {
+  "id": "mazo-imperio-eterno",
+  "nombre": "Mazo Imperio Eterno",
+  "precio": 7990
+ }
+]

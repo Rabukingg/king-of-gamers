@@ -1,6 +1,6 @@
 // Service worker de King of Gamers TCG.
 // Sube el número de VERSION cuando quieras forzar que todos descarguen archivos nuevos.
-const VERSION = "kog-v9";
+const VERSION = "kog-v10";
 const BASE = ["./", "index.html", "manifest.webmanifest", "fondo.css", "logo.jpg", "wordmark.webp", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", e => {
@@ -17,6 +17,7 @@ self.addEventListener("activate", e => {
 self.addEventListener("fetch", e => {
   const req = e.request;
   if (req.method !== "GET" || new URL(req.url).origin !== location.origin) return;
+  if (new URL(req.url).pathname.startsWith("/api/")) return; // el pago nunca se guarda en caché
 
   // Página: primero la red (así los precios nuevos llegan), y si no hay internet, la copia guardada.
   if (req.mode === "navigate") {

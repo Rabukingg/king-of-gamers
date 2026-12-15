@@ -10,6 +10,7 @@ const CONFIG = {
     "https://docs.google.com/spreadsheets/d/e/2PACX-1vSY6M-_NTup830MWAQQMEY7b-6QuJ3TsDqjCfU5BASzJVASbNkNOSPcmO683Gmw3tkxNuczjYzA0eIe/pub?gid=1997515309&single=true&output=csv",
 };
 
+const UA = "Mozilla/5.0 (compatible; KingOfGamersTCG/1.0; +https://king-of-gamers-gamma.vercel.app)";
 const flowBase = () => process.env.FLOW_BASE_URL ||
   (process.env.FLOW_ENV === "production" ? "https://www.flow.cl/api" : "https://sandbox.flow.cl/api");
 
@@ -33,13 +34,13 @@ async function leerRespuesta(r, ruta){
 async function flowPost(ruta, params){
   const p = { apiKey: process.env.FLOW_API_KEY, ...params };
   p.s = firmar(p);
-  const r = await fetch(flowBase() + ruta, { method: "POST", redirect: "manual", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(p).toString() });
+  const r = await fetch(flowBase() + ruta, { method: "POST", redirect: "manual", headers: { "Content-Type": "application/x-www-form-urlencoded", "Accept": "application/json", "User-Agent": UA }, body: new URLSearchParams(p).toString() });
   return leerRespuesta(r, ruta);
 }
 async function flowGet(ruta, params){
   const p = { apiKey: process.env.FLOW_API_KEY, ...params };
   p.s = firmar(p);
-  const r = await fetch(flowBase() + ruta + "?" + new URLSearchParams(p).toString(), { redirect: "manual" });
+  const r = await fetch(flowBase() + ruta + "?" + new URLSearchParams(p).toString(), { redirect: "manual", headers: { "Accept": "application/json", "User-Agent": UA } });
   return leerRespuesta(r, ruta);
 }
 

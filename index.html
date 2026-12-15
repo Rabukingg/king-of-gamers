@@ -588,7 +588,10 @@ $("#pagar").onclick = async () => {
       items: Object.keys(cart).map(id => ({ id, qty: cart[id] })), nombre: v.nombre, email: v.correo,
       modo: v.c.envia ? "envio" : "retiro", dir: v.dir, comuna: v.comuna, region: v.region, nota: v.nota, debug: new URLSearchParams(location.search).has("pago_prueba") }) });
     const j = await r.json().catch(() => ({}));
-    if(r.ok && j.url){ location.href = j.url; return; }
+    if(r.ok && j.url){
+      try{ localStorage.setItem("kog_pago", JSON.stringify({ orden: j.orden, orderId: j.orderId, pedido: j.pedido })); }catch(e){}
+      location.href = j.url; return;
+    }
     $("#err").textContent = (j.error || "No se pudo iniciar el pago. Intenta de nuevo o pide por WhatsApp.") + (j.detalle ? " [Detalle: " + j.detalle + "]" : "");
   }catch(e){ $("#err").textContent = "No pudimos conectar con el pago. Revisa tu internet o pide por WhatsApp."; }
   btn.disabled = false; btn.textContent = "💳 Pagar en línea";
@@ -597,16 +600,19 @@ $("#pagar").onclick = async () => {
 (async function resultadoPago(){
   const q = new URLSearchParams(location.search);
   if(!q.has("pago")) return;
-  const ref = q.get("ref") || "", pid = q.get("pid") || "";
+  let guardado = {}; try{ guardado = JSON.parse(localStorage.getItem("kog_pago") || "{}"); }catch(e){}
+  const ref = q.get("ref") || guardado.orden || "", pid = q.get("pid") || "";
+  const oid = q.get("oid") || (guardado.orden === ref ? guardado.orderId : "") || "";
   history.replaceState(null, "", location.pathname + location.hash);
   const box = $("#pagoRes"), cont = $("#pagoResCont"); box.hidden = false; cont.innerHTML = "<p>Confirmando tu pago…</p>";
   let d = null;
-  try{ const r = await fetch("/api/estado?ref=" + encodeURIComponent(ref) + "&pid=" + encodeURIComponent(pid)); if(r.ok) d = await r.json(); }catch(e){}
+  try{ const r = await fetch("/api/estado?ref=" + encodeURIComponent(ref) + "&oid=" + encodeURIComponent(oid) + "&pid=" + encodeURIComponent(pid)); if(r.ok) d = await r.json(); }catch(e){}
   if(!d){ cont.innerHTML = "<h3>No pudimos confirmar tu pago</h3><p>Si te cobraron, escríbenos por WhatsApp y lo revisamos juntos.</p><button class=\"wa\" id=\"pagoCerrar\">Volver a la tienda</button>"; }
   else if(d.estado === 2){
     cart = {}; guardar(); renderCart(); renderGrid();
-    const pd = d.pedido || {};
-    const lineas = (pd.lineas || []).map(l => `• ${l.qty} x ${l.nombre}`);
+    try{ localStorage.removeItem("kog_pago"); }catch(e){}
+    const pd = guardado.orden === d.orden ? (guardado.pedido || {}) : {};
+    const lineas = (d.lineas || []).map(l => `• ${l.qty} x ${l.nombre}`);
     const entrega = pd.modo === "envio" ? ["*Entrega: Envío*", `Dirección: ${pd.dir}`, `Comuna: ${pd.comuna}`, `Región: ${pd.region}`] : ["*Entrega: Retiro en tienda*"];
     const msg = [`*Pedido PAGADO en línea — ${CONFIG.tienda}*`, `Cliente: ${pd.nombre || ""}`, ...entrega, "", ...lineas, "", `*Total pagado: ${clp(d.monto)}*`, `Orden: ${d.orden} (Mercado Pago ${d.pagoId})`, pd.nota ? `\nComentario: ${pd.nota}` : ""].join("\n").trim();
     cont.innerHTML = `<h3>✅ ¡Pago aprobado!</h3><p>Gracias por tu compra. Total pagado: <b>${clp(d.monto)}</b><br>Orden: <b>${esc(d.orden)}</b></p><p>Avísanos por WhatsApp para coordinar ${pd.modo === "envio" ? "el envío" : "el retiro"}:</p><a class="wa" id="pagoWa" target="_blank" rel="noopener" href="https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(msg)}">Avisar a la tienda por WhatsApp</a><button class="sec" id="pagoCerrar">Cerrar</button>`;

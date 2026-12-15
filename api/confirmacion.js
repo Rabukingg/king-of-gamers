@@ -1,16 +1,17 @@
-// Mercado Pago avisa aquí (servidor a servidor) cuando cambia el estado de un pago.
-// Por ahora solo lo consulta y lo deja en el registro de Vercel (Logs). El descuento de stock automático es una etapa posterior.
+// Mercado Pago avisa aquí (webhook, servidor a servidor) cuando cambia una order.
+// Se configura en Mercado Pago Developers → tu aplicación → Webhooks, con el evento "Order (Mercado Pago)".
+// Por ahora solo la consulta y la deja en el registro de Vercel (Logs). El descuento de stock automático es una etapa posterior.
 const { faltanClaves, mpGet, leerBody } = require("./_comun");
 
 module.exports = async (req, res) => {
   try{
     if(faltanClaves()) return res.status(200).end("ok");
     const b = await leerBody(req); const q = req.query || {};
-    const tipo = String(b.type || b.topic || q.type || q.topic || "");
-    const id = String((b.data && b.data.id) || q["data.id"] || q.id || b.id || "").replace(/\D/g, "").slice(0, 20);
-    if(tipo === "payment" && id){
-      const p = await mpGet("/v1/payments/" + id);
-      console.log("confirmacion", JSON.stringify({ orden: p.external_reference, pago: p.id, status: p.status, monto: p.transaction_amount }));
+    const tipo = String(b.type || q.type || b.topic || q.topic || "");
+    const id = String((b.data && b.data.id) || q["data.id"] || q.id || "").replace(/[^A-Za-z0-9]/g, "").slice(0, 40);
+    if(tipo === "order" && id){
+      const o = await mpGet("/v1/orders/" + id);
+      console.log("confirmacion", JSON.stringify({ orden: o.external_reference, order: o.id, status: o.status, detalle: o.status_detail, monto: o.total_paid_amount || o.total_amount }));
     }
   }catch(e){ console.error("confirmacion", e.message); }
   return res.status(200).end("ok");

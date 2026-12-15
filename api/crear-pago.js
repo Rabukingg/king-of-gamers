@@ -1,4 +1,4 @@
-// Crea el cobro en Mercado Pago (Checkout Pro). El total se recalcula AQUÍ con los precios de la planilla:
+// Crea el cobro en Mercado Pago (Checkout Pro, API de Orders). El total se recalcula AQUÍ con los precios de la planilla:
 // lo que mande el navegador (precios o total) se ignora.
 const { CONFIG, faltanClaves, mpPost, productos, sitio, limpiar, leerBody } = require("./_comun");
 
@@ -17,7 +17,7 @@ module.exports = async (req, res) => {
       if(!p || !(q >= 1) || q > 99) return res.status(400).json({ error: "Hay un producto inválido en el carrito." });
       if(p.stock !== undefined && q > p.stock) return res.status(409).json({ error: `Ya no hay stock suficiente de “${p.nombre}”.` });
       sub += p.precio * q; partes.push(p.id + ":" + q);
-      lineasMP.push({ id: p.id, title: String(p.nombre).slice(0, 120), quantity: q, unit_price: p.precio, currency_id: "CLP" });
+      lineasMP.push({ external_code: p.id, title: String(p.nombre).slice(0, 120), quantity: q, unit_price: String(p.precio) });
     }
     if(!partes.length) return res.status(400).json({ error: "Tu carrito está vacío." });
 
@@ -33,21 +33,24 @@ module.exports = async (req, res) => {
     const envio = envia && sub < CONFIG.envioGratisDesde ? CONFIG.envioCosto : 0;
     const total = sub + envio;
 
-    if(envio) lineasMP.push({ id: "envio", title: "Envío a domicilio", quantity: 1, unit_price: envio, currency_id: "CLP" });
+    if(envio) lineasMP.push({ external_code: "envio", title: "Envío a domicilio", quantity: 1, unit_price: String(envio) });
 
     const orden = "KOG-" + Date.now().toString(36).toUpperCase();
-    const meta = { n: nombre, m: envia ? "envio" : "retiro", d: dir, c: comuna, r: region, i: partes.join(","), e: envio, o: limpiar(b.nota, 120) };
     const base = sitio(req);
-    const r = await mpPost("/checkout/preferences", {
-      items: lineasMP, payer: { email, name: nombre }, external_reference: orden, metadata: meta,
-      back_urls: { success: base + "/api/retorno", failure: base + "/api/retorno", pending: base + "/api/retorno" },
-      auto_return: "approved", notification_url: base + "/api/confirmacion", statement_descriptor: "KING OF GAMERS",
+    // API de Orders (reemplaza a la de Preferencias, que Mercado Pago va a descontinuar).
+    const r = await mpPost("/v1/orders", {
+      type: "online", processing_mode: "manual", total_amount: String(total), external_reference: orden,
+      description: "Pedido " + orden + " - King of Gamers",
+      payer: { email, first_name: nombre },
+      items: lineasMP,
+      config: { online: { success_url: base + "/api/retorno", failure_url: base + "/api/retorno", pending_url: base + "/api/retorno", auto_return: "approved" } },
     });
-    if(!r.init_point){
-      console.error("crear-pago: respuesta sin init_point", JSON.stringify(r).slice(0, 400));
+    if(!r.checkout_url){
+      console.error("crear-pago: respuesta sin checkout_url", JSON.stringify(r).slice(0, 400));
       return res.status(502).json({ error: "No se pudo iniciar el pago. Intenta de nuevo.", detalle: debug ? JSON.stringify(r).slice(0, 300) : undefined });
     }
-    return res.status(200).json({ url: r.init_point, orden, total });
+    // Los datos de entrega no viajan a Mercado Pago: la tienda los guarda en el navegador del cliente para armar el aviso por WhatsApp.
+    return res.status(200).json({ url: r.checkout_url, orden, orderId: r.id, total, pedido: { nombre, modo: envia ? "envio" : "retiro", dir, comuna, region, nota: limpiar(b.nota, 120) } });
   }catch(e){
     console.error("crear-pago", e.message);
     return res.status(502).json({ error: "No se pudo iniciar el pago. Intenta de nuevo o paga por WhatsApp.", detalle: debug ? String(e.message).slice(0, 300) : undefined });

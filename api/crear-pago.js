@@ -1,6 +1,6 @@
 // Crea el cobro en Mercado Pago (Checkout Pro, API de Orders). El total se recalcula AQUÍ con los precios de la planilla:
 // lo que mande el navegador (precios o total) se ignora.
-const { CONFIG, faltanClaves, mpPost, productos, sitio, limpiar, leerBody } = require("./_comun");
+const { codigo, CONFIG, faltanClaves, mpPost, productos, sitio, limpiar, leerBody } = require("./_comun");
 
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
@@ -17,7 +17,7 @@ module.exports = async (req, res) => {
       if(!p || !(q >= 1) || q > 99) return res.status(400).json({ error: "Hay un producto inválido en el carrito." });
       if(p.stock !== undefined && q > p.stock) return res.status(409).json({ error: `Ya no hay stock suficiente de “${p.nombre}”.` });
       sub += p.precio * q; partes.push(p.id + ":" + q);
-      lineasMP.push({ external_code: p.id, title: String(p.nombre).slice(0, 120), quantity: q, unit_price: String(p.precio) });
+      lineasMP.push({ external_code: codigo(p.id), title: String(p.nombre).slice(0, 120), quantity: q, unit_price: String(p.precio) });
     }
     if(!partes.length) return res.status(400).json({ error: "Tu carrito está vacío." });
 

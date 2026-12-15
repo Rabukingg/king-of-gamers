@@ -65,6 +65,9 @@ async function productos(){
   return lista;
 }
 
+// Código corto (máx. 30 caracteres, límite de Mercado Pago) que identifica un producto por su id.
+const codigo = id => "P" + require("crypto").createHash("sha1").update(String(id)).digest("hex").slice(0, 12);
+
 const sitio = req => process.env.SITE_URL || ("https://" + (req.headers["x-forwarded-host"] || req.headers.host));
 const limpiar = (s, n) => String(s || "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, n);
 
@@ -76,4 +79,4 @@ async function leerBody(req){
   return Object.fromEntries(new URLSearchParams(txt));
 }
 
-module.exports = { CONFIG, faltanClaves, mpPost, mpGet, productos, sitio, limpiar, leerBody };
+module.exports = { codigo, CONFIG, faltanClaves, mpPost, mpGet, productos, sitio, limpiar, leerBody };

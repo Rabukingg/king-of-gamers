@@ -1,6 +1,6 @@
 // La tienda consulta aquí el resultado del pago (la verdad la tiene Mercado Pago, no el navegador).
 // Devuelve estado 2 = pagado, 1 = pendiente, 3 = rechazado o no completado.
-const { faltanClaves, mpGet, productos } = require("./_comun");
+const { codigo, faltanClaves, mpGet, productos } = require("./_comun");
 
 const num = x => String(x || "").replace(/\D/g, "").slice(0, 20);
 const ref = x => String(x || "").replace(/[^A-Za-z0-9-]/g, "").slice(0, 40);
@@ -13,6 +13,7 @@ module.exports = async (req, res) => {
   if(!orden || !orden.startsWith("KOG-") || faltanClaves()) return res.status(400).json({ error: "Falta información del pago." });
   try{
     const lista = await productos();
+    const porCodigo = new Map([...lista.values()].map(p => [codigo(p.id), p]));
     // 1) Camino normal: consultar la order de Mercado Pago.
     if(oid){
       const o = await mpGet("/v1/orders/" + oid);
@@ -23,7 +24,7 @@ module.exports = async (req, res) => {
       const pago = pagos.find(p => p.status === "processed") || pagos[0] || {};
       const items = (o.items || []).filter(i => i.external_code !== "envio");
       const envio = (o.items || []).filter(i => i.external_code === "envio").reduce((a, i) => a + Number(i.unit_price) * (i.quantity || 1), 0);
-      const lineas = items.map(i => { const p = lista.get(String(i.external_code)); return { nombre: p ? p.nombre : i.title, qty: Number(i.quantity) || 1 }; });
+      const lineas = items.map(i => { const p = porCodigo.get(String(i.external_code)); return { nombre: p ? p.nombre : i.title, qty: Number(i.quantity) || 1 }; });
       const pagoId = (pago.reference && pago.reference.id) || pid || o.id;
       return res.status(200).json({ estado, orden, pagoId, monto: Number(o.total_paid_amount) || Number(o.total_amount), envio, lineas });
     }

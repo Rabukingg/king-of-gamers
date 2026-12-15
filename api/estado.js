@@ -1,6 +1,6 @@
 // La tienda consulta aquí el resultado del pago (la verdad la tiene Mercado Pago, no el navegador).
 // Devuelve estado 2 = pagado, 1 = pendiente, 3 = rechazado o no completado.
-const { codigo, faltanClaves, mpGet, productos } = require("./_comun");
+const { descontarStock, codigo, faltanClaves, mpGet, productos } = require("./_comun");
 
 const num = x => String(x || "").replace(/\D/g, "").slice(0, 20);
 const ref = x => String(x || "").replace(/[^A-Za-z0-9-]/g, "").slice(0, 40);
@@ -20,6 +20,7 @@ module.exports = async (req, res) => {
       if(o.external_reference !== orden) return res.status(200).json({ estado: 3, orden });   // la order debe ser de esa compra
       const st = o.status, det = o.status_detail;
       const estado = st === "processed" ? 2 : (st === "processing" || st === "action_required" || det === "waiting_payment" || det === "in_process") ? 1 : 3;
+      if(estado === 2) await descontarStock(o);   // respaldo por si el webhook no llega
       const pagos = (o.transactions && o.transactions.payments) || [];
       const pago = pagos.find(p => p.status === "processed") || pagos[0] || {};
       const items = (o.items || []).filter(i => i.external_code !== "envio");

@@ -32,3 +32,10 @@ En `index.html`, dentro de `CONFIG`, cambia `pagoEnLinea: false` por `pagoEnLine
 4. La tienda consulta `/api/estado` (la verdad la tiene Mercado Pago) y muestra aprobado, pendiente o rechazado.
 5. `/api/confirmacion` recibe el aviso (webhook) de Mercado Pago y lo deja en los Logs de Vercel.
 6. Los datos de entrega (dirección, comuna, nota) se guardan en el navegador del cliente para armar el aviso por WhatsApp; no se envían a Mercado Pago.
+
+## Descuento automático de stock
+Cuando un pago en línea queda aprobado, la tienda resta las unidades en la planilla (columna **Cantidad**). Si la Cantidad está vacía (sin límite), no se toca.
+1. En la planilla: **Extensiones → Apps Script**, pega `planilla/descontar-stock.gs`, cambia `CLAVE` y publica como **Aplicación web** (ejecutar como: yo; acceso: cualquier persona).
+2. En Vercel agrega `STOCK_SCRIPT_URL` (la URL de la aplicación web, termina en `/exec`) y `STOCK_CLAVE` (la misma clave), y redespliega.
+3. Cada orden descontada queda anotada en la pestaña **Pagos procesados** (solo número de orden y fecha), para no descontarla dos veces.
+Los pedidos por WhatsApp se siguen descontando a mano.

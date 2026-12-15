@@ -79,4 +79,21 @@ async function leerBody(req){
   return Object.fromEntries(new URLSearchParams(txt));
 }
 
-module.exports = { codigo, CONFIG, faltanClaves, mpPost, mpGet, productos, sitio, limpiar, leerBody };
+// Descuenta stock en la planilla (vía Apps Script) cuando una order de Mercado Pago quedó pagada.
+// El script anota cada orden para no descontarla dos veces, así que se puede llamar más de una vez sin problema.
+async function descontarStock(o){
+  const url = process.env.STOCK_SCRIPT_URL, clave = process.env.STOCK_CLAVE;
+  if(!url || !clave || !o || o.status !== "processed" || !o.external_reference) return null;
+  const lista = await productos();
+  const porCodigo = new Map([...lista.values()].map(p => [codigo(p.id), p]));
+  const items = (o.items || []).map(i => { const p = porCodigo.get(String(i.external_code)); return p ? { id: p.id, qty: Number(i.quantity) || 1 } : null; }).filter(Boolean);
+  if(!items.length) return null;
+  try{
+    const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 8000);
+    const r = await fetch(url, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ clave, orden: o.external_reference, items }), signal: ctl.signal });
+    clearTimeout(to);
+    const t = await r.text(); console.log("stock", o.external_reference, t.slice(0, 300)); return t;
+  }catch(e){ console.error("stock", e.message); return null; }
+}
+
+module.exports = { descontarStock, codigo, CONFIG, faltanClaves, mpPost, mpGet, productos, sitio, limpiar, leerBody };

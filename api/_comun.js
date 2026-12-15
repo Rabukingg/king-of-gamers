@@ -1,6 +1,5 @@
-// Utilidades compartidas por las funciones de pago (Flow).
-// Las claves NUNCA van aquí: se guardan como variables de entorno en Vercel.
-const crypto = require("crypto");
+// Utilidades compartidas por las funciones de pago (Mercado Pago, Checkout Pro).
+// El token NUNCA va aquí: se guarda como variable de entorno (MP_ACCESS_TOKEN) en Vercel.
 const PRODUCTOS_RESPALDO = require("./_productos.json");
 
 const CONFIG = {
@@ -10,39 +9,24 @@ const CONFIG = {
     "https://docs.google.com/spreadsheets/d/e/2PACX-1vSY6M-_NTup830MWAQQMEY7b-6QuJ3TsDqjCfU5BASzJVASbNkNOSPcmO683Gmw3tkxNuczjYzA0eIe/pub?gid=1997515309&single=true&output=csv",
 };
 
-const UA = "Mozilla/5.0 (compatible; KingOfGamersTCG/1.0; +https://king-of-gamers-gamma.vercel.app)";
-const flowBase = () => process.env.FLOW_BASE_URL ||
-  (process.env.FLOW_ENV === "production" ? "https://www.flow.cl/api" : "https://sandbox.flow.cl/api");
+const mpBase = () => process.env.MP_BASE_URL || "https://api.mercadopago.com";
+function faltanClaves(){ return !process.env.MP_ACCESS_TOKEN; }
 
-function firmar(params){
-  const texto = Object.keys(params).sort().map(k => k + params[k]).join("");
-  return crypto.createHmac("sha256", process.env.FLOW_SECRET_KEY || "").update(texto).digest("hex");
-}
-function faltanClaves(){ return !process.env.FLOW_API_KEY || !process.env.FLOW_SECRET_KEY; }
-
-// Lee la respuesta de Flow. Si no es JSON o trae error, lanza un mensaje con lo que pasó (estado, tipo y un trozo del texto).
-async function leerRespuesta(r, ruta){
+// Llama a la API de Mercado Pago. Si no responde JSON o trae error, lanza un mensaje con lo que pasó.
+async function mp(ruta, opciones){
+  const o = opciones || {};
+  const headers = { "Authorization": "Bearer " + process.env.MP_ACCESS_TOKEN, "Accept": "application/json" };
+  if(o.body){ headers["Content-Type"] = "application/json"; headers["X-Idempotency-Key"] = o.clave || String(Date.now()) + Math.random().toString(36).slice(2); }
+  const r = await fetch(mpBase() + ruta, { method: o.metodo || (o.body ? "POST" : "GET"), headers, body: o.body ? JSON.stringify(o.body) : undefined, redirect: "manual" });
   const txt = await r.text();
   let j = null; try{ j = JSON.parse(txt); }catch(e){}
   if(!j || !r.ok){
-    const loc = r.headers.get("location");
-    throw new Error(`Flow ${ruta} -> HTTP ${r.status}${loc ? " redirige a " + loc : ""} (${r.headers.get("content-type") || "sin tipo"}) en ${flowBase()}: ` + (j ? JSON.stringify(j) : txt.replace(/\s+/g, " ").slice(0, 160)));
+    throw new Error(`MercadoPago ${ruta} -> HTTP ${r.status} (${r.headers.get("content-type") || "sin tipo"}): ` + (j ? JSON.stringify(j) : txt.replace(/\s+/g, " ").slice(0, 160)));
   }
   return j;
 }
-
-async function flowPost(ruta, params){
-  const p = { apiKey: process.env.FLOW_API_KEY, ...params };
-  p.s = firmar(p);
-  const r = await fetch(flowBase() + ruta, { method: "POST", redirect: "manual", headers: { "Content-Type": "application/x-www-form-urlencoded", "Accept": "application/json", "User-Agent": UA }, body: new URLSearchParams(p).toString() });
-  return leerRespuesta(r, ruta);
-}
-async function flowGet(ruta, params){
-  const p = { apiKey: process.env.FLOW_API_KEY, ...params };
-  p.s = firmar(p);
-  const r = await fetch(flowBase() + ruta + "?" + new URLSearchParams(p).toString(), { redirect: "manual", headers: { "Accept": "application/json", "User-Agent": UA } });
-  return leerRespuesta(r, ruta);
-}
+const mpPost = (ruta, body) => mp(ruta, { body });
+const mpGet = ruta => mp(ruta);
 
 function leerCSV(t){
   const filas = []; let f = [], c = "", q = false;
@@ -92,4 +76,4 @@ async function leerBody(req){
   return Object.fromEntries(new URLSearchParams(txt));
 }
 
-module.exports = { CONFIG, firmar, faltanClaves, flowPost, flowGet, productos, sitio, limpiar, leerBody };
+module.exports = { CONFIG, faltanClaves, mpPost, mpGet, productos, sitio, limpiar, leerBody };

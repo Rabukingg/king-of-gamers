@@ -338,7 +338,7 @@
     <div class="total"><span>Total</span><b id="total">$0</b></div>
     <div class="err" id="err"></div>
     <button class="pay" id="pagar" hidden>💳 Pagar en línea</button>
-    <div class="note" id="notaPago" hidden>Tarjeta de crédito, débito o transferencia, con Flow (Webpay). Pagas seguro y vuelves a la tienda.</div>
+    <div class="note" id="notaPago" hidden>Tarjeta de crédito, débito u otros medios, con Mercado Pago. Pagas seguro y vuelves a la tienda.</div>
     <button class="wa" id="send" disabled>Enviar pedido por WhatsApp</button>
     <div class="note" id="notaWa">Se abrirá WhatsApp con tu pedido ya escrito. Solo debes presionar enviar. El valor del envío es un estimado y se confirma por WhatsApp.</div>
   </div>
@@ -362,7 +362,7 @@ const CONFIG = {
   canalWhatsApp: "https://chat.whatsapp.com/CDJOCIGs4o7Kd5EGIrcetV",
   // Planilla de Google Sheets con precios y cantidades (hoja "Stock" publicada en la web como CSV).
   // Si lo dejas vacío, la tienda usa los precios y el stock escritos más abajo en PRODUCTOS.
-  // Pago en línea (Flow). Déjalo en false hasta que las claves estén puestas en Vercel.
+  // Pago en línea (Mercado Pago). Déjalo en false hasta que las claves estén puestas en Vercel.
   // Para probar sin mostrarlo a los clientes, abre la tienda con ?pago_prueba=1 al final de la dirección.
   pagoEnLinea: false,
   planillaCSV: "https://docs.google.com/spreadsheets/d/e/2PACX-1vSY6M-_NTup830MWAQQMEY7b-6QuJ3TsDqjCfU5BASzJVASbNkNOSPcmO683Gmw3tkxNuczjYzA0eIe/pub?gid=1997515309&single=true&output=csv",
@@ -573,7 +573,7 @@ $("#send").onclick = () => {
   window.open(`https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
 };
 
-/* ===== Pago en línea (Flow) ===== */
+/* ===== Pago en línea (Mercado Pago) ===== */
 const PAGO_ON = CONFIG.pagoEnLinea || new URLSearchParams(location.search).has("pago_prueba");
 if(PAGO_ON){
   $("#correo").hidden = false; $("#pagar").hidden = false; $("#notaPago").hidden = false;
@@ -593,22 +593,22 @@ $("#pagar").onclick = async () => {
   }catch(e){ $("#err").textContent = "No pudimos conectar con el pago. Revisa tu internet o pide por WhatsApp."; }
   btn.disabled = false; btn.textContent = "💳 Pagar en línea";
 };
-// Al volver desde Flow: la tienda le pregunta al servidor el resultado real del pago.
+// Al volver desde Mercado Pago: la tienda le pregunta al servidor el resultado real del pago.
 (async function resultadoPago(){
   const q = new URLSearchParams(location.search);
   if(!q.has("pago")) return;
-  const token = q.get("token") || "";
+  const ref = q.get("ref") || "", pid = q.get("pid") || "";
   history.replaceState(null, "", location.pathname + location.hash);
   const box = $("#pagoRes"), cont = $("#pagoResCont"); box.hidden = false; cont.innerHTML = "<p>Confirmando tu pago…</p>";
   let d = null;
-  try{ const r = await fetch("/api/estado?token=" + encodeURIComponent(token)); if(r.ok) d = await r.json(); }catch(e){}
+  try{ const r = await fetch("/api/estado?ref=" + encodeURIComponent(ref) + "&pid=" + encodeURIComponent(pid)); if(r.ok) d = await r.json(); }catch(e){}
   if(!d){ cont.innerHTML = "<h3>No pudimos confirmar tu pago</h3><p>Si te cobraron, escríbenos por WhatsApp y lo revisamos juntos.</p><button class=\"wa\" id=\"pagoCerrar\">Volver a la tienda</button>"; }
   else if(d.estado === 2){
     cart = {}; guardar(); renderCart(); renderGrid();
     const pd = d.pedido || {};
     const lineas = (pd.lineas || []).map(l => `• ${l.qty} x ${l.nombre}`);
     const entrega = pd.modo === "envio" ? ["*Entrega: Envío*", `Dirección: ${pd.dir}`, `Comuna: ${pd.comuna}`, `Región: ${pd.region}`] : ["*Entrega: Retiro en tienda*"];
-    const msg = [`*Pedido PAGADO en línea — ${CONFIG.tienda}*`, `Cliente: ${pd.nombre || ""}`, ...entrega, "", ...lineas, "", `*Total pagado: ${clp(d.monto)}*`, `Orden: ${d.orden} (Flow ${d.flowOrder})`, pd.nota ? `\nComentario: ${pd.nota}` : ""].join("\n").trim();
+    const msg = [`*Pedido PAGADO en línea — ${CONFIG.tienda}*`, `Cliente: ${pd.nombre || ""}`, ...entrega, "", ...lineas, "", `*Total pagado: ${clp(d.monto)}*`, `Orden: ${d.orden} (Mercado Pago ${d.pagoId})`, pd.nota ? `\nComentario: ${pd.nota}` : ""].join("\n").trim();
     cont.innerHTML = `<h3>✅ ¡Pago aprobado!</h3><p>Gracias por tu compra. Total pagado: <b>${clp(d.monto)}</b><br>Orden: <b>${esc(d.orden)}</b></p><p>Avísanos por WhatsApp para coordinar ${pd.modo === "envio" ? "el envío" : "el retiro"}:</p><a class="wa" id="pagoWa" target="_blank" rel="noopener" href="https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(msg)}">Avisar a la tienda por WhatsApp</a><button class="sec" id="pagoCerrar">Cerrar</button>`;
   }
   else if(d.estado === 1){ cont.innerHTML = "<h3>⏳ Pago pendiente</h3><p>Tu pago aún no está confirmado. Si ya pagaste, espera unos minutos o escríbenos por WhatsApp.</p><button class=\"sec\" id=\"pagoCerrar\">Cerrar</button>"; }

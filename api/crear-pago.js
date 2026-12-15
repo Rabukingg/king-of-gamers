@@ -6,8 +6,9 @@ module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   if(req.method !== "POST") return res.status(405).json({ error: "Método no permitido" });
   if(faltanClaves()) return res.status(503).json({ error: "El pago en línea todavía no está configurado." });
+  let debug = false;
   try{
-    const b = await leerBody(req);
+    const b = await leerBody(req); debug = b.debug === true;
     const lista = await productos();
     const items = Array.isArray(b.items) ? b.items.slice(0, 40) : [];
     let sub = 0; const partes = [];
@@ -38,10 +39,13 @@ module.exports = async (req, res) => {
       commerceOrder: orden, subject: "Pedido King of Gamers TCG", currency: "CLP", amount: String(total),
       email, optional, urlConfirmation: base + "/api/confirmacion", urlReturn: base + "/api/retorno",
     });
-    if(!r.url || !r.token) return res.status(502).json({ error: "No se pudo iniciar el pago. Intenta de nuevo." });
+    if(!r.url || !r.token){
+      console.error("crear-pago: respuesta sin url/token", JSON.stringify(r).slice(0, 400));
+      return res.status(502).json({ error: "No se pudo iniciar el pago. Intenta de nuevo.", detalle: b.debug === true ? JSON.stringify(r).slice(0, 300) : undefined });
+    }
     return res.status(200).json({ url: r.url + "?token=" + r.token, orden, total });
   }catch(e){
     console.error("crear-pago", e.message);
-    return res.status(502).json({ error: "No se pudo iniciar el pago. Intenta de nuevo o paga por WhatsApp." });
+    return res.status(502).json({ error: "No se pudo iniciar el pago. Intenta de nuevo o paga por WhatsApp.", detalle: debug ? String(e.message).slice(0, 300) : undefined });
   }
 };

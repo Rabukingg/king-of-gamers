@@ -586,10 +586,10 @@ $("#pagar").onclick = async () => {
   try{
     const r = await fetch("/api/crear-pago", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
       items: Object.keys(cart).map(id => ({ id, qty: cart[id] })), nombre: v.nombre, email: v.correo,
-      modo: v.c.envia ? "envio" : "retiro", dir: v.dir, comuna: v.comuna, region: v.region, nota: v.nota }) });
+      modo: v.c.envia ? "envio" : "retiro", dir: v.dir, comuna: v.comuna, region: v.region, nota: v.nota, debug: new URLSearchParams(location.search).has("pago_prueba") }) });
     const j = await r.json().catch(() => ({}));
     if(r.ok && j.url){ location.href = j.url; return; }
-    $("#err").textContent = j.error || "No se pudo iniciar el pago. Intenta de nuevo o pide por WhatsApp.";
+    $("#err").textContent = (j.error || "No se pudo iniciar el pago. Intenta de nuevo o pide por WhatsApp.") + (j.detalle ? " [Detalle: " + j.detalle + "]" : "");
   }catch(e){ $("#err").textContent = "No pudimos conectar con el pago. Revisa tu internet o pide por WhatsApp."; }
   btn.disabled = false; btn.textContent = "💳 Pagar en línea";
 };

@@ -19,21 +19,28 @@ function firmar(params){
 }
 function faltanClaves(){ return !process.env.FLOW_API_KEY || !process.env.FLOW_SECRET_KEY; }
 
+// Lee la respuesta de Flow. Si no es JSON o trae error, lanza un mensaje con lo que pasó (estado, tipo y un trozo del texto).
+async function leerRespuesta(r, ruta){
+  const txt = await r.text();
+  let j = null; try{ j = JSON.parse(txt); }catch(e){}
+  if(!j || !r.ok){
+    const loc = r.headers.get("location");
+    throw new Error(`Flow ${ruta} -> HTTP ${r.status}${loc ? " redirige a " + loc : ""} (${r.headers.get("content-type") || "sin tipo"}) en ${flowBase()}: ` + (j ? JSON.stringify(j) : txt.replace(/\s+/g, " ").slice(0, 160)));
+  }
+  return j;
+}
+
 async function flowPost(ruta, params){
   const p = { apiKey: process.env.FLOW_API_KEY, ...params };
   p.s = firmar(p);
-  const r = await fetch(flowBase() + ruta, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(p).toString() });
-  const j = await r.json().catch(() => ({}));
-  if(!r.ok) throw new Error("Flow: " + (j.message || r.status));
-  return j;
+  const r = await fetch(flowBase() + ruta, { method: "POST", redirect: "manual", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(p).toString() });
+  return leerRespuesta(r, ruta);
 }
 async function flowGet(ruta, params){
   const p = { apiKey: process.env.FLOW_API_KEY, ...params };
   p.s = firmar(p);
-  const r = await fetch(flowBase() + ruta + "?" + new URLSearchParams(p).toString());
-  const j = await r.json().catch(() => ({}));
-  if(!r.ok) throw new Error("Flow: " + (j.message || r.status));
-  return j;
+  const r = await fetch(flowBase() + ruta + "?" + new URLSearchParams(p).toString(), { redirect: "manual" });
+  return leerRespuesta(r, ruta);
 }
 
 function leerCSV(t){

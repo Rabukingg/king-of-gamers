@@ -230,6 +230,38 @@
   .pie-col a.pie-wa:hover{color:#111;filter:brightness(1.08)}
   .pie-legal{border-top:1px solid var(--line);padding-top:14px}
   @media (max-width:760px){.pie{grid-template-columns:1fr}}
+  /* Redes sociales */
+  .redes{max-width:640px;margin:14px auto 0}
+  .redes[hidden]{display:none}
+  .redes-tit{display:block;font-size:.95rem;margin:0 0 8px}
+  .redes-lista{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+  .red{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;text-decoration:none;color:#fff;font-weight:700;border:1px solid rgba(255,255,255,.12);transition:transform .15s,box-shadow .15s}
+  .red:hover{transform:translateY(-1px);box-shadow:0 6px 22px rgba(0,0,0,.35)}
+  .red-ico{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:rgba(0,0,0,.25);flex:none}
+  .red-ico svg{width:22px;height:22px}
+  .red-instagram{background:linear-gradient(135deg,#f58529,#dd2a7b 55%,#8134af)}
+  .red-tiktok{background:linear-gradient(135deg,#111,#222);box-shadow:inset 3px 0 0 #25f4ee,inset -3px 0 0 #fe2c55}
+  .red-facebook{background:#1877f2}
+  /* Computador: más ancho y Inicio en dos columnas */
+  @media (min-width:1100px){
+    .bar,.hero,.tools,.chips,main,.inicio,.pie{max-width:1320px}
+    .ini-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:48px;align-items:start}
+    .ini-izq{width:100%;max-width:600px;margin-left:auto}
+    .ini-izq .carr{max-width:none}
+    .ini-der{position:sticky;top:110px;padding-top:58px}
+    .ini-der .canal{max-width:none;margin:0;padding:22px;flex-wrap:wrap}
+    .ini-der .canal-ico{width:56px;height:56px}
+    .ini-der .canal-ico svg{width:32px;height:32px}
+    .ini-der .canal-txt b{font-size:1.2rem}
+    .ini-der .canal-txt small{font-size:.9rem}
+    .ini-der .canal em{font-size:1rem;padding:10px 18px}
+    .ini-der .redes{max-width:none;margin-top:22px}
+    .ini-der .redes-tit{font-size:1.1rem}
+    .ini-der .redes-lista{grid-template-columns:1fr}
+    .ini-der .red{padding:16px 18px;font-size:1.05rem}
+    .ini-der .red-ico{width:42px;height:42px}
+  }
+
   footer a{color:var(--gold)}
 </style>
 </head>
@@ -252,6 +284,8 @@
 </section>
 
 <section class="inicio" id="vistaInicio" hidden>
+  <div class="ini-top">
+  <div class="ini-izq">
   <h2>Ofertas del Tío King</h2>
   <p class="sub">Desliza o toca una oferta para ver los productos.</p>
   <div class="carr">
@@ -260,11 +294,19 @@
     <button class="flecha next" id="next" aria-label="Siguiente oferta">›</button>
   </div>
   <div class="puntos" id="puntos"></div>
+  </div>
+  <div class="ini-der">
   <a class="canal" id="canalOfertas" href="#" target="_blank" rel="noopener" hidden>
     <span class="canal-ico" aria-hidden="true"><svg viewBox="0 0 32 32"><path fill="#fff" d="M16 3a13 13 0 0 0-11 19.8L3 29l6.4-1.9A13 13 0 1 0 16 3zm0 2.4a10.6 10.6 0 1 1-5.5 19.7l-.4-.2-3.7 1.1 1.2-3.6-.3-.4A10.6 10.6 0 0 1 16 5.4zm-4 5.5c-.3 0-.7.1-1 .5-.4.4-1.3 1.3-1.3 3.1s1.4 3.6 1.5 3.8c.2.3 2.7 4.2 6.600 5.700 3.3 1.300 3.900 1 4.600.9.700-.1 2.300-.9 2.600-1.800.3-.9.3-1.600.2-1.800-.1-.2-.4-.3-.800-.5l-2.400-1.200c-.3-.1-.6-.2-.8.200l-1.100 1.400c-.2.200-.4.300-.8.100-.4-.2-1.500-.6-2.900-1.800-1.100-1-1.800-2.200-2-2.500-.2-.4 0-.6.200-.8l.6-.7c.2-.2.200-.4.400-.6.100-.3.100-.5 0-.7l-1.100-2.700c-.3-.7-.6-.6-.8-.6z"/></svg></span>
     <span class="canal-txt"><b>🔔 Entérate primero de las ofertas</b><small>Únete a nuestro grupo de WhatsApp: te avisamos cada oferta nueva</small></span>
     <em>Unirme →</em>
   </a>
+    <div class="redes" id="redes" hidden>
+      <b class="redes-tit">Síguenos en redes</b>
+      <div class="redes-lista" id="redesLista"></div>
+    </div>
+  </div>
+  </div>
   <div class="cats" id="cats"></div>
 </section>
 
@@ -360,6 +402,12 @@ const CONFIG = {
   // Grupo o canal de WhatsApp para avisar ofertas (enlace de invitación).
   // Si lo dejas vacío, el botón no se muestra.
   canalWhatsApp: "https://chat.whatsapp.com/CDJOCIGs4o7Kd5EGIrcetV",
+  // Redes sociales de la tienda (enlace completo). Las que queden vacías no se muestran.
+  redes: {
+    instagram: "",
+    tiktok: "",
+    facebook: "",
+  },
   // Planilla de Google Sheets con precios y cantidades (hoja "Stock" publicada en la web como CSV).
   // Si lo dejas vacío, la tienda usa los precios y el stock escritos más abajo en PRODUCTOS.
   // Pago en línea (Mercado Pago). Déjalo en false hasta que las claves estén puestas en Vercel.
@@ -691,6 +739,20 @@ const OFERTAS_VA_A = "mitos-y-leyendas";   // categoría a la que lleva tocar un
 const pista = $("#pista");
 pista.innerHTML = OFERTAS.map((o,i) => `<a class="slide" draggable="false" href="#${OFERTAS_VA_A}" aria-label="${esc(o.alt)}"><img src="${esc(o.img)}" alt="${esc(o.alt)}" draggable="false" decoding="async" ${i===0?'fetchpriority="high"':''}></a>`).join("");
 $("#puntos").innerHTML = OFERTAS.map((o,i) => `<button class="punto ${i===0?"on":""}" data-punto="${i}" aria-label="Ir a la oferta ${i+1}"></button>`).join("");
+// Redes sociales (CONFIG.redes)
+(() => {
+  const R = CONFIG.redes || {};
+  const ICO = {
+    instagram: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="#fff" stroke-width="2"/><circle cx="12" cy="12" r="4.2" fill="none" stroke="#fff" stroke-width="2"/><circle cx="17.4" cy="6.6" r="1.3" fill="#fff"/></svg>',
+    tiktok: '<svg viewBox="0 0 24 24"><path fill="#fff" d="M16.6 3c.4 2.1 1.8 3.6 4 3.8v3.1c-1.5 0-2.9-.4-4-1.2v6.6a5.7 5.7 0 1 1-5.7-5.7c.3 0 .6 0 .9.1v3.2a2.6 2.6 0 1 0 1.8 2.4V3h3z"/></svg>',
+    facebook: '<svg viewBox="0 0 24 24"><path fill="#fff" d="M13.5 21v-7.5h2.6l.4-3h-3V8.6c0-.9.3-1.5 1.5-1.5h1.6V4.4c-.3 0-1.2-.1-2.3-.1-2.3 0-3.8 1.4-3.8 3.9v2.3H7.9v3h2.6V21h3z"/></svg>',
+  };
+  const NOM = { instagram:"Instagram", tiktok:"TikTok", facebook:"Facebook" };
+  const lista = Object.keys(NOM).filter(k => R[k]);
+  if(!lista.length) return;
+  $("#redesLista").innerHTML = lista.map(k => `<a class="red red-${k}" href="${esc(R[k])}" target="_blank" rel="noopener"><span class="red-ico">${ICO[k]}</span><span>${NOM[k]}</span></a>`).join("");
+  $("#redes").hidden = false;
+})();
 $("#cats").innerHTML = CATS.map(c => {
   const lista = PRODUCTOS.filter(p => p.categoria === c);
   return `<a class="catcard" href="#${slugCat(c)}"><div class="e">${esc(lista[0].emoji||"🃏")}</div><b>${esc(c)}</b><span>${lista.length} productos</span><em>Ver productos →</em></a>`;

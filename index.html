@@ -16,12 +16,9 @@
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"OnlineStore","name":"King of Gamers TCG","url":"https://king-of-gamers-gamma.vercel.app/","logo":"https://king-of-gamers-gamma.vercel.app/logo.jpg","image":"https://king-of-gamers-gamma.vercel.app/og.jpg","description":"Tienda de cartas Pokémon TCG, Mitos y Leyendas y juegos de mesa en Chile. Arma tu carrito y envía el pedido por WhatsApp. Envíos gratis desde $75.000.","areaServed":{"@type":"Country","name":"Chile"},"currenciesAccepted":"CLP"}</script>
 <link rel="icon" href="logo.jpg">
-<link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="fondo.css">
 <meta name="theme-color" content="#0b0b0b">
 <link rel="apple-touch-icon" href="icon-192.png">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="King of Gamers">
 <meta name="description" content="Cartas, sobres y accesorios TCG. Arma tu pedido y envíalo por WhatsApp.">
 <style>
@@ -413,6 +410,8 @@ const CONFIG = {
   // Pago en línea (Mercado Pago). Déjalo en false hasta que las claves estén puestas en Vercel.
   // Para probar sin mostrarlo a los clientes, abre la tienda con ?pago_prueba=1 al final de la dirección.
   pagoEnLinea: false,
+  // App instalable en el celular. false = desactivada; true = vuelve el botón "Instalar app".
+  appInstalable: false,
   planillaCSV: "https://docs.google.com/spreadsheets/d/e/2PACX-1vSY6M-_NTup830MWAQQMEY7b-6QuJ3TsDqjCfU5BASzJVASbNkNOSPcmO683Gmw3tkxNuczjYzA0eIe/pub?gid=1997515309&single=true&output=csv",
 };
 
@@ -835,7 +834,7 @@ const FAQ = [
   ["¿Cómo me entero de las ofertas?", "Mira el carrusel de <b>Ofertas del Tío King</b> en Inicio y únete a nuestro grupo de WhatsApp: ahí avisamos cada oferta nueva."],
   ["¿Puedo instalar la tienda como app?", "Sí. En el celular, usa el botón <b>Instalar app</b> de la barra superior o la opción <b>Añadir a pantalla de inicio</b> de tu navegador."]
 ];
-$("#faqLista").innerHTML = FAQ.map(([q,a]) => `<details><summary>${q}</summary><div class="resp">${a}</div></details>`).join("");
+$("#faqLista").innerHTML = FAQ.filter(([q]) => CONFIG.appInstalable || !q.includes("como app")).map(([q,a]) => `<details><summary>${q}</summary><div class="resp">${a}</div></details>`).join("");
 $("#pieWa").href = "https://wa.me/" + CONFIG.whatsapp + "?text=" + encodeURIComponent("Hola King of Gamers, quisiera hacer una consulta.");
 $("#faqWa").href = "https://wa.me/" + CONFIG.whatsapp + "?text=" + encodeURIComponent("Hola, tengo una consulta sobre la tienda King of Gamers.");
 
@@ -864,12 +863,22 @@ $("#heroGratis").textContent = clp(CONFIG.envioGratisDesde);
 if(CONFIG.canalWhatsApp){ const c = $("#canalOfertas"); c.href = CONFIG.canalWhatsApp; c.hidden = false; }
 </script>
 <script>
-/* PWA: registro del service worker y botón "Instalar app" */
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => { navigator.serviceWorker.register("sw.js").catch(() => {}); });
+/* PWA: app instalable. Se activa o desactiva con appInstalable en CONFIG. */
+if (CONFIG.appInstalable) {
+  document.head.insertAdjacentHTML("beforeend", '<link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">');
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => { navigator.serviceWorker.register("sw.js").catch(() => {}); });
+  }
+} else {
+  // Desactivada: borra la copia guardada en los celulares que ya visitaron la tienda.
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.getRegistrations().then(rs => Promise.all(rs.map(r => r.unregister()))).catch(() => {});
+  }
+  if ("caches" in window) caches.keys().then(ks => Promise.all(ks.map(k => caches.delete(k)))).catch(() => {});
 }
 let eventoInstalar = null;
 window.addEventListener("beforeinstallprompt", e => {
+  if (!CONFIG.appInstalable) return;
   e.preventDefault(); eventoInstalar = e;
   document.getElementById("installBtn").style.display = "inline-block";
 });

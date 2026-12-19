@@ -398,7 +398,7 @@ const CONFIG = {
   envioGratisDesde: 75000,
   // Grupo o canal de WhatsApp para avisar ofertas (enlace de invitación).
   // Si lo dejas vacío, el botón no se muestra.
-  canalWhatsApp: "https://chat.whatsapp.com/CDJOCIGs4o7Kd5EGIrcetV",
+  canalWhatsApp: "",   // vacío = no se muestra el aviso del grupo de ofertas (antes: https://chat.whatsapp.com/CDJOCIGs4o7Kd5EGIrcetV)
   // Redes sociales de la tienda (enlace completo). Las que queden vacías no se muestran.
   redes: {
     instagram: "https://www.instagram.com/king_of_gamers_tcg/",
@@ -831,7 +831,7 @@ const FAQ = [
   ["¿Los precios incluyen IVA?", "Sí, los precios están en pesos chilenos (CLP) con IVA incluido."],
   ["¿Qué significa que un producto esté agotado?", "Que por ahora no tenemos stock y no se puede agregar al carrito. Escríbenos por WhatsApp si quieres que te avisemos cuando vuelva."],
   ["¿Los productos están en inglés o en español?", "Cada producto indica el idioma en su nombre, por ejemplo <b>(Inglés)</b> o <b>(Español)</b>. Si tienes dudas, pregúntanos antes de comprar."],
-  ["¿Cómo me entero de las ofertas?", "Mira el carrusel de <b>Ofertas del Tío King</b> en Inicio y únete a nuestro grupo de WhatsApp: ahí avisamos cada oferta nueva."],
+  ["¿Cómo me entero de las ofertas?", "Mira el carrusel de <b>Ofertas del Tío King</b> en Inicio y síguenos en Instagram y Facebook."],
   ["¿Puedo instalar la tienda como app?", "Sí. En el celular, usa el botón <b>Instalar app</b> de la barra superior o la opción <b>Añadir a pantalla de inicio</b> de tu navegador."]
 ];
 $("#faqLista").innerHTML = FAQ.filter(([q]) => CONFIG.appInstalable || !q.includes("como app")).map(([q,a]) => `<details><summary>${q}</summary><div class="resp">${a}</div></details>`).join("");
